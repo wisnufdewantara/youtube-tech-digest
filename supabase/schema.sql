@@ -99,6 +99,11 @@ CREATE TRIGGER trg_daily_digests_updated_at
   BEFORE UPDATE ON public.daily_digests
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
+-- Explicit role privileges (required for Supabase publishable/secret keys)
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT SELECT ON public.channels, public.videos, public.fetch_runs, public.daily_digests TO anon, authenticated;
+GRANT ALL ON public.channels, public.videos, public.fetch_runs, public.daily_digests TO service_role;
+
 -- Row Level Security (public read-only; writes only via service_role from n8n & server routes)
 ALTER TABLE public.channels ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.videos ENABLE ROW LEVEL SECURITY;
