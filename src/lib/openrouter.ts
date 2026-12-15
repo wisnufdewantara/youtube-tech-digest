@@ -17,11 +17,15 @@ export interface GeneratedDailyDigest {
   model_used: string;
 }
 
-const DEFAULT_PRIMARY_MODEL = "google/gemma-4-31b-it:free";
+const DEFAULT_PRIMARY_MODEL = "openrouter/free";
 const DEFAULT_FALLBACK_MODELS = [
-  "nvidia/nemotron-3.5-lightning:free",
-  "openrouter/free",
+  "recursive/flint-v1.1:free",
+  "google/gemma-4-31b-it:free",
 ];
+
+function isFreeModel(modelId: string): boolean {
+  return modelId === "openrouter/free" || modelId.endsWith(":free");
+}
 
 function getModelChain(): string[] {
   const primary =
@@ -33,7 +37,10 @@ function getModelChain(): string[] {
     .split(",")
     .map((m) => m.trim())
     .filter(Boolean);
-  return [...new Set([primary, ...fallbacks])];
+  const freeOnly = [...new Set([primary, ...fallbacks])].filter(isFreeModel);
+  return freeOnly.length > 0
+    ? freeOnly
+    : [DEFAULT_PRIMARY_MODEL, ...DEFAULT_FALLBACK_MODELS];
 }
 
 function normalizeTag(raw: unknown): TopicTag {
@@ -60,7 +67,7 @@ function extractJsonObject(raw: string): Record<string, unknown> {
 async function callOpenRouterWithFallback(
   systemPrompt: string,
   userPrompt: string,
-  maxTokens = 750
+  maxTokens = 1200
 ): Promise<{ parsed: Record<string, unknown>; modelUsed: string }> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
@@ -151,7 +158,7 @@ export async function summarizeVideoContent(
   const { parsed, modelUsed } = await callOpenRouterWithFallback(
     VIDEO_SUMMARY_SYSTEM_PROMPT,
     userPrompt,
-    750
+    1200
   );
 
   const tldr =
