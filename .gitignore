@@ -1,0 +1,48 @@
+# Catatan kerja pribadi, brief internal, + credentials (lokal saja, JANGAN pernah di-commit)
+.markdown/
+**/.markdown/
+
+# Secrets / env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+credentials*.md
+service-account*.json
+*secret*.json
+
+# Databases lokal
+*.db
+*.sqlite
+*.sqlite3
+
+# Supabase / Vercel / Cloudflare lokal
+supabase/.temp/
+supabase/.branches/
+.vercel/
+.wrangler/
+
+# Node / Next / Build
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / Editor / Logs
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
