@@ -194,6 +194,71 @@ export async function summarizeVideoContent(
   };
 }
 
+export interface RecommendedChannelCandidate {
+  name: string;
+  handle: string;
+  category: string;
+  reason: string;
+}
+
+export async function recommendChannelsByKeyword(
+  keyword: string,
+  existingNames: string[]
+): Promise<{ candidates: RecommendedChannelCandidate[]; modelUsed: string }> {
+  const systemPrompt = `You are a YouTube tech & developer channel curator.
+Given a topic or keyword, recommend 6 real, well-known, active YouTube channels that publish high-quality videos on that topic.
+Return ONLY a valid JSON object (no markdown fences) with this exact schema:
+{
+  "channels": [
+    {
+      "name": "Official channel name",
+      "handle": "@exactyoutubehandle",
+      "category": "Short 2-4 word topic category",
+      "reason": "One short sentence (max 110 chars) explaining why this channel is great for this topic."
+    }
+  ]
+}
+Strict rules:
+- Only suggest real, established YouTube channels with accurate @handles.
+- Do NOT suggest channels already in the user's tracked list.
+- Keep reasons clear and jargon-free so anyone can understand.`;
+
+  const userPrompt = `Topic / keyword: "${keyword}"
+Already tracked channels (skip these): ${existingNames.length > 0 ? existingNames.join(", ") : "none"}`;
+
+  const { parsed, modelUsed } = await callOpenRouterWithFallback(
+    systemPrompt,
+    userPrompt,
+    700
+  );
+
+  const rawList = Array.isArray(parsed.channels) ? parsed.channels : [];
+  const candidates: RecommendedChannelCandidate[] = rawList
+    .map((item) => {
+      const obj = item as Record<string, unknown>;
+      const name = typeof obj.name === "string" ? obj.name.trim() : "";
+      const rawHandle = typeof obj.handle === "string" ? obj.handle.trim() : "";
+      const handle = rawHandle
+        ? rawHandle.startsWith("@")
+          ? rawHandle
+          : `@${rawHandle}`
+        : "";
+      const category =
+        typeof obj.category === "string" && obj.category.trim()
+          ? obj.category.trim()
+          : keyword;
+      const reason =
+        typeof obj.reason === "string" && obj.reason.trim()
+          ? obj.reason.trim()
+          : `Covers ${keyword} on YouTube.`;
+      return { name, handle, category, reason };
+    })
+    .filter((c) => Boolean(c.name && c.handle))
+    .slice(0, 7);
+
+  return { candidates, modelUsed };
+}
+
 export async function generateDailyDigestSummary(
   videos: VideoDigest[]
 ): Promise<GeneratedDailyDigest> {
