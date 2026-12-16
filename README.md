@@ -5,6 +5,14 @@ An automated, developer-focused web app that tracks leading AI and developer-too
 - **Live App:** https://youtube-tech-digest.vercel.app
 - **Public Repository:** https://github.com/wisnufdewantara/youtube-tech-digest
 
+### Project Documentation & QA
+| Document | Purpose |
+| :--- | :--- |
+| **[README.md](./README.md)** *(this file)* | Technical architecture, LLM prompt, limits & failure handling, and local setup |
+| **[docs/PRD.md](./docs/PRD.md)** | Product Requirements Document (target users, core & bonus acceptance criteria) |
+| **[docs/USER-GUIDE.md](./docs/USER-GUIDE.md)** | Plain-language user tutorial for browsing, summarizing URLs, and discovering channels |
+| **[docs/FUNCTIONAL-TESTING.md](./docs/FUNCTIONAL-TESTING.md)** | Automated functional test matrix & verified 9/9 live test report (`npm run test:functional`) |
+
 ---
 
 ## 1. Overview
