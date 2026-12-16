@@ -2,7 +2,7 @@
 
 An automated, developer-focused web app that tracks leading AI and developer-tooling YouTube channels, summarizes new videos into scannable 10-second briefs, and surfaces what is worth watching without needing to scrub through hours of video.
 
-- **Live App:** _(add Vercel Live URL after deployment)_
+- **Live App:** https://youtube-tech-digest.vercel.app
 - **Public Repository:** https://github.com/wisnufdewantara/youtube-tech-digest
 
 ---
