@@ -38,25 +38,25 @@ export function FilterBar({
   return (
     <section
       aria-label="Search and filter summaries"
-      className="space-y-4 border border-[#CFD9E6] bg-white p-5"
+      className="space-y-4 border border-[#D4D4D4] bg-white p-5"
     >
       <div className="flex flex-col gap-3 md:flex-row">
         {/* Large, High-Contrast Search Input */}
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#285B94]" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#005A9E]" />
           <input
             type="text"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search by keyword, topic, or tool name (e.g. Claude, MCP, OpenAI)..."
-            className="w-full border-2 border-[#9FB3CC] bg-[#F2F5F9] py-3 pl-11 pr-10 text-base text-[#0C1A2E] placeholder:text-[#5B7290] focus:border-[#133863] focus:bg-white focus:outline-none"
+            className="w-full border-2 border-[#A3A3A3] bg-[#F4F4F4] py-3 pl-11 pr-10 text-base text-[#1F1F1F] placeholder:text-[#666666] focus:border-[#0078D7] focus:bg-white focus:outline-none"
           />
           {search && (
             <button
               type="button"
               onClick={() => onSearchChange("")}
               aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 bg-[#133863] p-1 text-white hover:bg-[#F28E1E]"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 bg-[#0078D7] p-1 text-white hover:bg-[#D13438]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -68,7 +68,7 @@ export function FilterBar({
           value={selectedChannel}
           onChange={(e) => onChannelChange(e.target.value)}
           aria-label="Filter by channel"
-          className="border-2 border-[#9FB3CC] bg-[#F2F5F9] px-4 py-3 text-base font-semibold text-[#0C1A2E] focus:border-[#133863] focus:bg-white focus:outline-none md:w-64"
+          className="border-2 border-[#A3A3A3] bg-[#F4F4F4] px-4 py-3 text-base font-semibold text-[#1F1F1F] focus:border-[#0078D7] focus:bg-white focus:outline-none md:w-64"
         >
           <option value="all">All Channels ({channels.length})</option>
           {channels.map((ch) => (
@@ -87,8 +87,8 @@ export function FilterBar({
             onClick={() => onTopicChange("all")}
             className={`border-2 px-3.5 py-1.5 text-sm font-bold transition ${
               selectedTopic === "all"
-                ? "border-[#133863] bg-[#133863] text-white"
-                : "border-[#CFD9E6] bg-[#F2F5F9] text-[#0C1A2E] hover:border-[#133863]"
+                ? "border-[#0078D7] bg-[#0078D7] text-white"
+                : "border-[#D4D4D4] bg-[#F4F4F4] text-[#1F1F1F] hover:border-[#0078D7]"
             }`}
           >
             All Topics ({totalVideos})
@@ -103,8 +103,8 @@ export function FilterBar({
                 onClick={() => onTopicChange(active ? "all" : tag)}
                 className={`border-2 px-3.5 py-1.5 text-sm font-bold transition ${
                   active
-                    ? "border-[#F28E1E] bg-[#F28E1E] text-white"
-                    : "border-[#CFD9E6] bg-white text-[#2B4263] hover:border-[#133863] hover:text-[#0C1A2E]"
+                    ? "border-[#D13438] bg-[#D13438] text-white"
+                    : "border-[#D4D4D4] bg-white text-[#4A4A4A] hover:border-[#0078D7] hover:text-[#1F1F1F]"
                 }`}
               >
                 {tag} ({count})
@@ -113,9 +113,9 @@ export function FilterBar({
           })}
         </div>
 
-        <div className="flex items-center gap-3 text-sm font-semibold text-[#2B4263]">
+        <div className="flex items-center gap-3 text-sm font-semibold text-[#4A4A4A]">
           <span>
-            Showing <strong className="text-[#0C1A2E]">{totalFiltered}</strong>{" "}
+            Showing <strong className="text-[#1F1F1F]">{totalFiltered}</strong>{" "}
             of {totalVideos}
           </span>
           {hasFilters && (
@@ -126,7 +126,7 @@ export function FilterBar({
                 onTopicChange("all");
                 onChannelChange("all");
               }}
-              className="border border-[#133863] bg-[#133863] px-3 py-1 text-xs font-bold uppercase tracking-wide text-white hover:bg-[#F28E1E] hover:border-[#F28E1E]"
+              className="border border-[#0078D7] bg-[#0078D7] px-3 py-1 text-xs font-bold uppercase tracking-wide text-white hover:bg-[#D13438] hover:border-[#D13438]"
             >
               Clear Filters
             </button>
@@ -136,9 +136,9 @@ export function FilterBar({
 
       {/* Collective Top Mentioned Tools & Keywords */}
       {topTools.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-[#CFD9E6] pt-3.5">
-          <span className="mr-1 inline-flex items-center gap-1.5 text-sm font-bold text-[#0C1A2E]">
-            <Flame className="h-4 w-4 text-[#F28E1E]" />
+        <div className="flex flex-wrap items-center gap-2 border-t border-[#D4D4D4] pt-3.5">
+          <span className="mr-1 inline-flex items-center gap-1.5 text-sm font-bold text-[#1F1F1F]">
+            <Flame className="h-4 w-4 text-[#D13438]" />
             Top tools mentioned:
           </span>
           {topTools.map((tool) => {
@@ -151,8 +151,8 @@ export function FilterBar({
                 onClick={() => onSearchChange(isActive ? "" : tool.name)}
                 className={`border px-2.5 py-1 font-mono text-xs font-bold transition ${
                   isActive
-                    ? "border-[#F28E1E] bg-[#F28E1E] text-white"
-                    : "border-[#9FB3CC] bg-[#F2F5F9] text-[#133863] hover:border-[#133863] hover:bg-[#133863] hover:text-white"
+                    ? "border-[#D13438] bg-[#D13438] text-white"
+                    : "border-[#A3A3A3] bg-[#F4F4F4] text-[#0078D7] hover:border-[#0078D7] hover:bg-[#0078D7] hover:text-white"
                 }`}
               >
                 {tool.name} ({tool.count})

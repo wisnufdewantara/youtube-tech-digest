@@ -205,23 +205,23 @@ export function ChannelManagerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1A2E]/75 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F1F1F]/75 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Manage YouTube channels"
     >
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden border-2 border-[#133863] bg-white">
+      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden border-2 border-[#0078D7] bg-white">
         {/* Solid Metro Modal Header */}
-        <div className="flex items-center justify-between bg-[#133863] px-6 py-4 text-white">
+        <div className="flex items-center justify-between bg-[#0078D7] px-6 py-4 text-white">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center bg-[#F28E1E] text-white">
+            <span className="flex h-9 w-9 items-center justify-center bg-[#D13438] text-white">
               <Radio className="h-5 w-5" />
             </span>
             <div>
               <h2 className="text-lg font-bold">
                 Tracked YouTube Channels ({channels.length})
               </h2>
-              <p className="text-xs text-[#E1EBF5]">
+              <p className="text-xs text-[#E6E6E6]">
                 Discover channels by topic with AI, or paste any channel URL manually.
               </p>
             </div>
@@ -230,14 +230,14 @@ export function ChannelManagerModal({
             type="button"
             onClick={onClose}
             aria-label="Close channel manager"
-            className="border border-white/40 bg-[#1A4278] p-2 text-white hover:border-[#F28E1E] hover:bg-[#F28E1E]"
+            className="border border-white/40 bg-[#008272] p-2 text-white hover:border-[#D13438] hover:bg-[#D13438]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* 2 Clear Metro Mode Tabs */}
-        <div className="grid grid-cols-2 border-b-2 border-[#133863] bg-[#F2F5F9]">
+        <div className="grid grid-cols-2 border-b-2 border-[#0078D7] bg-[#F4F4F4]">
           <button
             type="button"
             onClick={() => {
@@ -246,8 +246,8 @@ export function ChannelManagerModal({
             }}
             className={`flex items-center justify-center gap-2 px-4 py-3.5 text-sm font-bold transition sm:text-base ${
               mode === "recommend"
-                ? "bg-[#F28E1E] text-white"
-                : "bg-[#F2F5F9] text-[#133863] hover:bg-[#E1EBF5]"
+                ? "bg-[#D13438] text-white"
+                : "bg-[#F4F4F4] text-[#0078D7] hover:bg-[#E6E6E6]"
             }`}
           >
             <Sparkles className="h-4 w-4" />
@@ -259,10 +259,10 @@ export function ChannelManagerModal({
               setMode("manual");
               setError(null);
             }}
-            className={`flex items-center justify-center gap-2 border-l border-[#CFD9E6] px-4 py-3.5 text-sm font-bold transition sm:text-base ${
+            className={`flex items-center justify-center gap-2 border-l border-[#D4D4D4] px-4 py-3.5 text-sm font-bold transition sm:text-base ${
               mode === "manual"
-                ? "bg-[#133863] text-white"
-                : "bg-[#F2F5F9] text-[#133863] hover:bg-[#E1EBF5]"
+                ? "bg-[#0078D7] text-white"
+                : "bg-[#F4F4F4] text-[#0078D7] hover:bg-[#E6E6E6]"
             }`}
           >
             <Plus className="h-4 w-4" />
@@ -274,7 +274,7 @@ export function ChannelManagerModal({
         <div className="flex-1 overflow-y-auto">
           {/* Mode 1: AI Recommend by Keyword */}
           {mode === "recommend" ? (
-            <div className="space-y-4 border-b-2 border-[#CFD9E6] bg-[#F2F5F9] p-5">
+            <div className="space-y-4 border-b-2 border-[#D4D4D4] bg-[#F4F4F4] p-5">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -284,7 +284,7 @@ export function ChannelManagerModal({
               >
                 <label
                   htmlFor="recommend-topic-input"
-                  className="block text-sm font-bold text-[#0C1A2E]"
+                  className="block text-sm font-bold text-[#1F1F1F]"
                 >
                   What topic do you want to follow? (AI finds &amp; verifies real YouTube channels)
                 </label>
@@ -295,13 +295,13 @@ export function ChannelManagerModal({
                     value={keyword}
                     onChange={(e) => setKeyword(e.target.value)}
                     placeholder="e.g. MCP servers, AI agents, Python tutorials, Rust..."
-                    className="flex-1 border-2 border-[#9FB3CC] bg-white px-4 py-2.5 text-base text-[#0C1A2E] placeholder:text-[#5B7290] focus:border-[#133863] focus:outline-none"
+                    className="flex-1 border-2 border-[#A3A3A3] bg-white px-4 py-2.5 text-base text-[#1F1F1F] placeholder:text-[#666666] focus:border-[#0078D7] focus:outline-none"
                     required
                   />
                   <button
                     type="submit"
                     disabled={searching}
-                    className="inline-flex items-center justify-center gap-2 bg-[#133863] px-5 py-2.5 text-base font-bold text-white transition hover:bg-[#F28E1E] disabled:opacity-60"
+                    className="inline-flex items-center justify-center gap-2 bg-[#0078D7] px-5 py-2.5 text-base font-bold text-white transition hover:bg-[#D13438] disabled:opacity-60"
                   >
                     {searching ? (
                       <>
@@ -320,7 +320,7 @@ export function ChannelManagerModal({
 
               {/* Quick Topic Chips */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-xs font-bold text-[#2B4263]">
+                <span className="mr-1 text-xs font-bold text-[#4A4A4A]">
                   Quick ideas:
                 </span>
                 {QUICK_TOPICS.map((topic) => (
@@ -329,7 +329,7 @@ export function ChannelManagerModal({
                     type="button"
                     disabled={searching}
                     onClick={() => runRecommend(topic)}
-                    className="border border-[#9FB3CC] bg-white px-2.5 py-1 text-xs font-bold text-[#133863] transition hover:border-[#133863] hover:bg-[#133863] hover:text-white disabled:opacity-50"
+                    className="border border-[#A3A3A3] bg-white px-2.5 py-1 text-xs font-bold text-[#0078D7] transition hover:border-[#0078D7] hover:bg-[#0078D7] hover:text-white disabled:opacity-50"
                   >
                     {topic}
                   </button>
@@ -338,8 +338,8 @@ export function ChannelManagerModal({
 
               {/* Verified AI Recommendations List */}
               {searching && (
-                <div className="flex items-center gap-3 border border-[#CFD9E6] bg-white px-4 py-4 text-sm font-semibold text-[#133863]">
-                  <Loader2 className="h-5 w-5 animate-spin text-[#F28E1E]" />
+                <div className="flex items-center gap-3 border border-[#D4D4D4] bg-white px-4 py-4 text-sm font-semibold text-[#0078D7]">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#D13438]" />
                   Asking AI for channels &amp; verifying live YouTube RSS feeds...
                 </div>
               )}
@@ -355,14 +355,14 @@ export function ChannelManagerModal({
                     return (
                       <div
                         key={rec.channel_id}
-                        className="flex flex-wrap items-center justify-between gap-3 border border-[#CFD9E6] border-l-4 border-l-[#F28E1E] bg-white px-4 py-3"
+                        className="flex flex-wrap items-center justify-between gap-3 border border-[#D4D4D4] border-l-4 border-l-[#D13438] bg-white px-4 py-3"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-base font-bold text-[#0C1A2E]">
+                            <span className="text-base font-bold text-[#1F1F1F]">
                               {rec.name}
                             </span>
-                            <span className="font-mono text-xs font-semibold text-[#285B94]">
+                            <span className="font-mono text-xs font-semibold text-[#005A9E]">
                               {rec.handle}
                             </span>
                             <span className="inline-flex items-center gap-1 bg-[#F0FDF4] px-2 py-0.5 text-[11px] font-bold text-[#166534]">
@@ -370,7 +370,7 @@ export function ChannelManagerModal({
                               RSS Verified
                             </span>
                           </div>
-                          <p className="mt-1 text-sm text-[#2B4263]">
+                          <p className="mt-1 text-sm text-[#4A4A4A]">
                             {rec.reason}
                           </p>
                         </div>
@@ -381,8 +381,8 @@ export function ChannelManagerModal({
                           onClick={() => handleAddRecommended(rec)}
                           className={`inline-flex shrink-0 items-center gap-1.5 px-4 py-2 text-sm font-bold transition ${
                             alreadyAdded
-                              ? "border border-[#15803D] bg-[#F0FDF4] text-[#166534]"
-                              : "bg-[#F28E1E] text-white hover:bg-[#D97706] disabled:opacity-60"
+                              ? "border border-[#107C10] bg-[#F0FDF4] text-[#166534]"
+                              : "bg-[#D13438] text-white hover:bg-[#A4262C] disabled:opacity-60"
                           }`}
                         >
                           {isAdding ? (
@@ -401,7 +401,7 @@ export function ChannelManagerModal({
               )}
 
               {!searching && hasSearched && recommendations.length === 0 && !error && (
-                <p className="border border-[#CFD9E6] bg-white px-4 py-3 text-sm font-medium text-[#2B4263]">
+                <p className="border border-[#D4D4D4] bg-white px-4 py-3 text-sm font-medium text-[#4A4A4A]">
                   No new verified channels found for &quot;{keyword}&quot;. Try a broader topic or switch to Add Manually.
                 </p>
               )}
@@ -410,11 +410,11 @@ export function ChannelManagerModal({
             /* Mode 2: Manual Add */
             <form
               onSubmit={handleManualAdd}
-              className="space-y-3 border-b-2 border-[#CFD9E6] bg-[#F2F5F9] p-5"
+              className="space-y-3 border-b-2 border-[#D4D4D4] bg-[#F4F4F4] p-5"
             >
               <label
                 htmlFor="add-channel-input"
-                className="block text-sm font-bold text-[#0C1A2E]"
+                className="block text-sm font-bold text-[#1F1F1F]"
               >
                 Paste a YouTube Channel URL, @handle, or UC... ID
               </label>
@@ -425,13 +425,13 @@ export function ChannelManagerModal({
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="e.g. @Fireship, https://youtube.com/@t3dotgg, or UC..."
-                  className="flex-1 border-2 border-[#9FB3CC] bg-white px-4 py-2.5 text-base text-[#0C1A2E] placeholder:text-[#5B7290] focus:border-[#133863] focus:outline-none"
+                  className="flex-1 border-2 border-[#A3A3A3] bg-white px-4 py-2.5 text-base text-[#1F1F1F] placeholder:text-[#666666] focus:border-[#0078D7] focus:outline-none"
                   required
                 />
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center justify-center gap-2 bg-[#F28E1E] px-5 py-2.5 text-base font-bold text-white transition hover:bg-[#D97706] disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 bg-[#D13438] px-5 py-2.5 text-base font-bold text-white transition hover:bg-[#A4262C] disabled:opacity-50"
                 >
                   {submitting ? (
                     <Loader2 className="h-5 w-5 animate-spin" />
@@ -441,14 +441,14 @@ export function ChannelManagerModal({
                   Add Channel
                 </button>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#2B4263]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#4A4A4A]">
                 <span>Category label (optional):</span>
                 <input
                   type="text"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   placeholder="Category"
-                  className="w-48 border border-[#9FB3CC] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0C1A2E] focus:border-[#133863] focus:outline-none"
+                  className="w-48 border border-[#A3A3A3] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1F1F1F] focus:border-[#0078D7] focus:outline-none"
                 />
               </div>
             </form>
@@ -463,7 +463,7 @@ export function ChannelManagerModal({
                 </p>
               )}
               {success && (
-                <p className="border-l-4 border-[#15803D] bg-[#F0FDF4] px-3.5 py-2.5 text-sm font-semibold text-[#166534]">
+                <p className="border-l-4 border-[#107C10] bg-[#F0FDF4] px-3.5 py-2.5 text-sm font-semibold text-[#166534]">
                   {success}
                 </p>
               )}
@@ -472,11 +472,11 @@ export function ChannelManagerModal({
 
           {/* Existing Tracked Channels List */}
           <div className="p-5">
-            <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#2B4263]">
+            <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#4A4A4A]">
               Currently Tracked Channels ({channels.length})
             </h3>
             {channels.length === 0 ? (
-              <p className="py-6 text-center text-base text-[#2B4263]">
+              <p className="py-6 text-center text-base text-[#4A4A4A]">
                 No channels tracked yet. Use AI Recommend or Add Manually above.
               </p>
             ) : (
@@ -484,25 +484,25 @@ export function ChannelManagerModal({
                 {channels.map((ch) => (
                   <li
                     key={ch.id}
-                    className="flex flex-wrap items-center justify-between gap-3 border border-[#CFD9E6] border-l-4 border-l-[#133863] bg-[#F2F5F9] px-4 py-3"
+                    className="flex flex-wrap items-center justify-between gap-3 border border-[#D4D4D4] border-l-4 border-l-[#0078D7] bg-[#F4F4F4] px-4 py-3"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span
                           className={`h-2.5 w-2.5 shrink-0 ${
-                            ch.is_active ? "bg-[#15803D]" : "bg-[#94A3B8]"
+                            ch.is_active ? "bg-[#107C10]" : "bg-[#94A3B8]"
                           }`}
                         />
-                        <span className="truncate text-base font-bold text-[#0C1A2E]">
+                        <span className="truncate text-base font-bold text-[#1F1F1F]">
                           {ch.name}
                         </span>
                         {ch.handle && (
-                          <span className="font-mono text-xs font-semibold text-[#285B94]">
+                          <span className="font-mono text-xs font-semibold text-[#005A9E]">
                             {ch.handle}
                           </span>
                         )}
                       </div>
-                      <p className="mt-0.5 truncate font-mono text-xs text-[#2B4263]">
+                      <p className="mt-0.5 truncate font-mono text-xs text-[#4A4A4A]">
                         {ch.channel_id} · {ch.category}
                       </p>
                     </div>
@@ -514,8 +514,8 @@ export function ChannelManagerModal({
                         onClick={() => handleToggle(ch)}
                         className={`border-2 px-3 py-1.5 text-xs font-bold uppercase tracking-wide transition ${
                           ch.is_active
-                            ? "border-[#15803D] bg-[#F0FDF4] text-[#166534] hover:bg-[#15803D] hover:text-white"
-                            : "border-[#9FB3CC] bg-white text-[#2B4263] hover:border-[#133863]"
+                            ? "border-[#107C10] bg-[#F0FDF4] text-[#166534] hover:bg-[#107C10] hover:text-white"
+                            : "border-[#A3A3A3] bg-white text-[#4A4A4A] hover:border-[#0078D7]"
                         }`}
                       >
                         {ch.is_active ? "Active" : "Paused"}

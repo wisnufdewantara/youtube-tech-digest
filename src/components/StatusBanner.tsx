@@ -43,16 +43,16 @@ export function StatusBanner({
 
   if (!dbConfigured || dbError) {
     return (
-      <div className="border-l-4 border-[#F28E1E] bg-[#FFF7ED] px-5 py-4 text-base text-[#0C1A2E]">
+      <div className="border-l-4 border-[#D13438] bg-[#FFF7ED] px-5 py-4 text-base text-[#1F1F1F]">
         <div className="flex items-start gap-3">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]" />
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#A4262C]" />
           <div className="space-y-1">
-            <p className="font-bold text-[#0C1A2E]">
+            <p className="font-bold text-[#1F1F1F]">
               {!dbConfigured
                 ? "Database not connected yet"
                 : "Database connection notice"}
             </p>
-            <p className="text-sm text-[#2B4263]">
+            <p className="text-sm text-[#4A4A4A]">
               {dbError ||
                 "Configure Supabase environment variables to load automated video summaries."}
             </p>
@@ -64,16 +64,16 @@ export function StatusBanner({
 
   if (!latestRun) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-[#CFD9E6] border-l-4 border-l-[#285B94] bg-white px-5 py-3.5 text-sm text-[#0C1A2E]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-[#D4D4D4] border-l-4 border-l-[#005A9E] bg-white px-5 py-3.5 text-sm text-[#1F1F1F]">
         <div className="flex items-center gap-2.5">
-          <Info className="h-5 w-5 shrink-0 text-[#285B94]" />
+          <Info className="h-5 w-5 shrink-0 text-[#005A9E]" />
           <span>
             Tracking <strong>{activeChannelsCount}</strong> channels ·{" "}
             <strong>{totalVideosCount}</strong> videos cached · Awaiting first
             scheduled fetch.
           </span>
         </div>
-        <span className="font-mono text-xs font-semibold uppercase tracking-wide text-[#2B4263]">
+        <span className="font-mono text-xs font-semibold uppercase tracking-wide text-[#4A4A4A]">
           Auto-fetch: every 2h
         </span>
       </div>
@@ -87,41 +87,41 @@ export function StatusBanner({
   const accentClass = isFailed
     ? "border-l-[#C81E1E] bg-[#FEF2F2]"
     : isPartial
-      ? "border-l-[#F28E1E] bg-[#FFFBEB]"
-      : "border-l-[#15803D] bg-white";
+      ? "border-l-[#D13438] bg-[#FFFBEB]"
+      : "border-l-[#107C10] bg-white";
 
   return (
     <div
-      className={`border border-[#CFD9E6] border-l-4 px-5 py-3.5 text-sm text-[#0C1A2E] ${accentClass}`}
+      className={`border border-[#D4D4D4] border-l-4 px-5 py-3.5 text-sm text-[#1F1F1F] ${accentClass}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           {isFailed ? (
             <XCircle className="h-5 w-5 shrink-0 text-[#C81E1E]" />
           ) : isPartial ? (
-            <AlertTriangle className="h-5 w-5 shrink-0 text-[#D97706]" />
+            <AlertTriangle className="h-5 w-5 shrink-0 text-[#A4262C]" />
           ) : (
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-[#15803D]" />
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-[#107C10]" />
           )}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="font-bold text-[#0C1A2E]">
+            <span className="font-bold text-[#1F1F1F]">
               {isFailed
                 ? "Last auto-fetch hit a limit"
                 : isPartial
                   ? "Last auto-fetch completed with partial fallbacks"
                   : "Auto-fetch pipeline healthy"}
             </span>
-            <span className="text-[#9FB3CC]">|</span>
-            <span className="text-[#2B4263]">
+            <span className="text-[#A3A3A3]">|</span>
+            <span className="text-[#4A4A4A]">
               {latestRun.summary_message ||
                 `Checked ${latestRun.channels_checked} channels, ${latestRun.videos_summarized} summarized.`}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 text-xs font-medium text-[#2B4263]">
+        <div className="flex items-center gap-3 text-xs font-medium text-[#4A4A4A]">
           <span className="inline-flex items-center gap-1.5 font-mono">
-            <Clock className="h-4 w-4 text-[#285B94]" />
+            <Clock className="h-4 w-4 text-[#005A9E]" />
             Synced{" "}
             {formatRelativeTime(latestRun.finished_at || latestRun.started_at)}
           </span>
@@ -129,7 +129,7 @@ export function StatusBanner({
             <button
               type="button"
               onClick={() => setShowDetails((prev) => !prev)}
-              className="inline-flex items-center gap-1 border border-[#9FB3CC] bg-white px-2.5 py-1 text-xs font-semibold text-[#0C1A2E] hover:bg-[#F2F5F9]"
+              className="inline-flex items-center gap-1 border border-[#A3A3A3] bg-white px-2.5 py-1 text-xs font-semibold text-[#1F1F1F] hover:bg-[#F4F4F4]"
             >
               {latestRun.error_details.length} notice
               {latestRun.error_details.length > 1 ? "s" : ""}
@@ -144,13 +144,13 @@ export function StatusBanner({
       </div>
 
       {showDetails && hasErrors && (
-        <div className="mt-3 space-y-2 border-t border-[#CFD9E6] pt-3 font-mono text-xs">
+        <div className="mt-3 space-y-2 border-t border-[#D4D4D4] pt-3 font-mono text-xs">
           {latestRun.error_details.map((err, idx) => (
             <div
               key={idx}
-              className="border border-[#CFD9E6] bg-[#F2F5F9] px-3 py-2 text-[#0C1A2E]"
+              className="border border-[#D4D4D4] bg-[#F4F4F4] px-3 py-2 text-[#1F1F1F]"
             >
-              <span className="font-bold text-[#D97706]">
+              <span className="font-bold text-[#A4262C]">
                 [{err.stage || "pipeline"}]
               </span>{" "}
               {err.channel || err.title || err.video_id ? (
@@ -158,7 +158,7 @@ export function StatusBanner({
                   {err.channel || err.title || err.video_id}:{" "}
                 </span>
               ) : null}
-              <span className="text-[#2B4263]">{err.message}</span>
+              <span className="text-[#4A4A4A]">{err.message}</span>
             </div>
           ))}
         </div>

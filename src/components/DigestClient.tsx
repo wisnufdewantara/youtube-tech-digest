@@ -184,19 +184,19 @@ export function DigestClient({ initialData }: DigestClientProps) {
   const activeChannelsCount = channels.filter((c) => c.is_active).length;
 
   return (
-    <div className="min-h-screen bg-[#F2F5F9] text-[#0C1A2E]">
-      {/* Authentic Flat Metro Top Bar (Deep Navy #0C1A2E) */}
-      <header className="border-b-4 border-[#F28E1E] bg-[#0C1A2E] text-white">
+    <div className="min-h-screen bg-[#F4F4F4] text-[#1F1F1F]">
+      {/* Authentic Flat Metro Top Bar (Deep Navy #1F1F1F) */}
+      <header className="border-b-4 border-[#D13438] bg-[#1F1F1F] text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 items-center justify-center bg-[#F28E1E] text-white">
+            <div className="flex h-11 w-11 items-center justify-center bg-[#D13438] text-white">
               <Terminal className="h-6 w-6" />
             </div>
             <div>
               <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
                 YouTube Tech Digest
               </h1>
-              <p className="text-xs font-medium text-[#E1EBF5] sm:text-sm">
+              <p className="text-xs font-medium text-[#E6E6E6] sm:text-sm">
                 Clear, easy-to-read AI summaries of the latest developer &amp; AI videos
               </p>
             </div>
@@ -206,7 +206,7 @@ export function DigestClient({ initialData }: DigestClientProps) {
             type="button"
             onClick={refreshFromServer}
             disabled={refreshing}
-            className="inline-flex items-center gap-2 border-2 border-white/70 bg-[#133863] px-4 py-2 text-sm font-bold text-white transition hover:border-[#F28E1E] hover:bg-[#F28E1E] disabled:opacity-60"
+            className="inline-flex items-center gap-2 border-2 border-white/70 bg-[#0078D7] px-4 py-2 text-sm font-bold text-white transition hover:border-[#D13438] hover:bg-[#D13438] disabled:opacity-60"
           >
             <RefreshCw
               className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
@@ -224,17 +224,17 @@ export function DigestClient({ initialData }: DigestClientProps) {
           className="grid grid-cols-1 gap-4 lg:grid-cols-12"
         >
           {/* Tile 1: Inline Paste a YouTube URL (Wide Deep Navy Metro Tile) */}
-          <div className="flex flex-col justify-between border-t-4 border-[#F28E1E] bg-[#133863] p-5 text-white sm:p-6 lg:col-span-7">
+          <div className="flex flex-col justify-between border-t-4 border-[#D13438] bg-[#0078D7] p-5 text-white sm:p-6 lg:col-span-7">
             <div className="space-y-2">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center bg-[#F28E1E] text-white">
+                <span className="flex h-9 w-9 items-center justify-center bg-[#D13438] text-white">
                   <Link2 className="h-5 w-5" />
                 </span>
                 <h2 className="text-lg font-bold sm:text-xl">
                   Summarize Any YouTube Video
                 </h2>
               </div>
-              <p className="text-sm text-[#E1EBF5]">
+              <p className="text-sm text-[#E6E6E6]">
                 Have a YouTube link you want summarized? Paste it below and click{" "}
                 <strong>Summarize Now</strong>.
               </p>
@@ -250,13 +250,13 @@ export function DigestClient({ initialData }: DigestClientProps) {
                 onChange={(e) => setInlineUrl(e.target.value)}
                 placeholder="Paste YouTube link here (e.g. https://youtube.com/watch?v=...)"
                 aria-label="YouTube video URL"
-                className="flex-1 border-2 border-white bg-white px-4 py-3 text-base text-[#0C1A2E] placeholder:text-[#5B7290] focus:border-[#F28E1E] focus:outline-none"
+                className="flex-1 border-2 border-white bg-white px-4 py-3 text-base text-[#1F1F1F] placeholder:text-[#666666] focus:border-[#D13438] focus:outline-none"
                 required
               />
               <button
                 type="submit"
                 disabled={inlineLoading}
-                className="inline-flex items-center justify-center gap-2 bg-[#F28E1E] px-5 py-3 text-base font-bold text-white transition hover:bg-[#E57E10] disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-2 bg-[#D13438] px-5 py-3 text-base font-bold text-white transition hover:bg-[#A4262C] disabled:opacity-60"
               >
                 {inlineLoading ? (
                   <>
@@ -285,40 +285,40 @@ export function DigestClient({ initialData }: DigestClientProps) {
           </div>
 
           {/* Tile 2: Manage Tracked Channels (Mid Navy Metro Live Tile) */}
-          <div className="flex flex-col justify-between border-t-4 border-[#3B74B5] bg-[#1A4278] p-5 text-white sm:p-6 lg:col-span-5">
+          <div className="flex flex-col justify-between border-t-4 border-[#00A38D] bg-[#008272] p-5 text-white sm:p-6 lg:col-span-5">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center bg-[#285B94] text-white">
+                  <span className="flex h-9 w-9 items-center justify-center bg-[#005A9E] text-white">
                     <Radio className="h-5 w-5" />
                   </span>
                   <h2 className="text-lg font-bold sm:text-xl">
                     Tracked Channels
                   </h2>
                 </div>
-                <p className="text-sm text-[#E1EBF5]">
+                <p className="text-sm text-[#E6E6E6]">
                   Automatically checks these channels every 2 hours. Add or remove
                   channels anytime — no coding needed.
                 </p>
               </div>
-              <div className="shrink-0 bg-[#133863] px-4 py-2 text-center">
-                <div className="text-3xl font-bold leading-none text-[#F28E1E]">
+              <div className="shrink-0 bg-[#0078D7] px-4 py-2 text-center">
+                <div className="text-3xl font-bold leading-none text-[#D13438]">
                   {activeChannelsCount}
                 </div>
-                <div className="mt-1 text-[11px] font-bold uppercase tracking-wider text-[#E1EBF5]">
+                <div className="mt-1 text-[11px] font-bold uppercase tracking-wider text-[#E6E6E6]">
                   Active
                 </div>
               </div>
             </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs font-semibold text-[#E1EBF5]">
+              <span className="text-xs font-semibold text-[#E6E6E6]">
                 {videos.length} total summaries saved
               </span>
               <button
                 type="button"
                 onClick={() => setChannelsOpen(true)}
-                className="inline-flex items-center gap-2 bg-white px-5 py-3 text-base font-bold text-[#133863] transition hover:bg-[#F28E1E] hover:text-white"
+                className="inline-flex items-center gap-2 bg-white px-5 py-3 text-base font-bold text-[#0078D7] transition hover:bg-[#D13438] hover:text-white"
               >
                 Manage Channel List
                 <ArrowRight className="h-5 w-5" />
@@ -361,16 +361,16 @@ export function DigestClient({ initialData }: DigestClientProps) {
 
         {/* Video Digest Feed */}
         {filteredVideos.length === 0 ? (
-          <div className="flex flex-col items-center justify-center border-2 border-dashed border-[#9FB3CC] bg-white px-6 py-16 text-center">
-            <div className="mb-3 flex h-14 w-14 items-center justify-center bg-[#133863] text-white">
+          <div className="flex flex-col items-center justify-center border-2 border-dashed border-[#A3A3A3] bg-white px-6 py-16 text-center">
+            <div className="mb-3 flex h-14 w-14 items-center justify-center bg-[#0078D7] text-white">
               <Tv className="h-7 w-7" />
             </div>
-            <h3 className="text-xl font-bold text-[#0C1A2E]">
+            <h3 className="text-xl font-bold text-[#1F1F1F]">
               {videos.length === 0
                 ? "No summaries yet"
                 : "No videos match your current filters"}
             </h3>
-            <p className="mt-2 max-w-md text-base text-[#2B4263]">
+            <p className="mt-2 max-w-md text-base text-[#4A4A4A]">
               {videos.length === 0
                 ? "Paste a YouTube link in the box above, or wait for the automatic 2-hour fetch to collect new videos."
                 : "Try clearing your search keyword or switching to another topic or channel."}
@@ -383,7 +383,7 @@ export function DigestClient({ initialData }: DigestClientProps) {
                   setSelectedTopic("all");
                   setSelectedChannel("all");
                 }}
-                className="mt-5 bg-[#133863] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#F28E1E]"
+                className="mt-5 bg-[#0078D7] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#D13438]"
               >
                 Show All Videos
               </button>
@@ -404,7 +404,7 @@ export function DigestClient({ initialData }: DigestClientProps) {
         )}
       </main>
 
-      <footer className="mt-12 border-t-4 border-[#133863] bg-[#0C1A2E] py-6 text-center text-sm font-medium text-[#E1EBF5]">
+      <footer className="mt-12 border-t-4 border-[#0078D7] bg-[#1F1F1F] py-6 text-center text-sm font-medium text-[#E6E6E6]">
         <div className="mx-auto max-w-6xl px-4">
           YouTube Tech Digest · Automated via n8n + YouTube RSS + OpenRouter Free Tier + Supabase + Next.js
         </div>

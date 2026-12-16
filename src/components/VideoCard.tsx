@@ -25,28 +25,28 @@ interface VideoCardProps {
 
 const TOPIC_ACCENT: Record<string, { badge: string; border: string }> = {
   "AI models": {
-    badge: "bg-[#133863] text-white",
-    border: "border-l-[#133863]",
+    badge: "bg-[#5C2D91] text-white",
+    border: "border-l-[#5C2D91]",
   },
   "AI coding tools": {
-    badge: "bg-[#285B94] text-white",
-    border: "border-l-[#285B94]",
+    badge: "bg-[#0078D7] text-white",
+    border: "border-l-[#0078D7]",
   },
   MCP: {
-    badge: "bg-[#0F766E] text-white",
-    border: "border-l-[#0F766E]",
+    badge: "bg-[#008272] text-white",
+    border: "border-l-[#008272]",
   },
   frameworks: {
-    badge: "bg-[#F28E1E] text-white",
-    border: "border-l-[#F28E1E]",
+    badge: "bg-[#CA5010] text-white",
+    border: "border-l-[#CA5010]",
   },
   "dev tooling": {
-    badge: "bg-[#1A4278] text-white",
-    border: "border-l-[#1A4278]",
+    badge: "bg-[#2D7D9A] text-white",
+    border: "border-l-[#2D7D9A]",
   },
   other: {
-    badge: "bg-[#475569] text-white",
-    border: "border-l-[#475569]",
+    badge: "bg-[#4A4A4A] text-white",
+    border: "border-l-[#4A4A4A]",
   },
 };
 
@@ -114,7 +114,7 @@ export function VideoCard({
 
   return (
     <article
-      className={`border border-[#CFD9E6] border-l-[6px] bg-white p-5 sm:p-6 transition hover:border-[#133863] ${accent.border}`}
+      className={`border border-[#D4D4D4] border-l-[6px] bg-white p-5 sm:p-6 transition hover:border-[#0078D7] ${accent.border}`}
     >
       <div className="flex flex-col gap-5 lg:flex-row lg:gap-6">
         {/* Sharp Metro Thumbnail */}
@@ -122,7 +122,7 @@ export function VideoCard({
           href={video.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="group relative block aspect-video w-full shrink-0 overflow-hidden border border-[#CFD9E6] bg-[#0C1A2E] lg:w-80"
+          className="group relative block aspect-video w-full shrink-0 overflow-hidden border border-[#D4D4D4] bg-[#1F1F1F] lg:w-80"
         >
           <Image
             src={video.thumbnail_url}
@@ -131,14 +131,14 @@ export function VideoCard({
             sizes="(max-width: 1024px) 100vw, 320px"
             className="object-cover transition duration-200 group-hover:scale-[1.02]"
           />
-          <div className="absolute inset-0 flex items-center justify-center bg-[#0C1A2E]/35 opacity-0 transition group-hover:opacity-100">
-            <span className="flex h-14 w-14 items-center justify-center bg-[#F28E1E] text-white">
+          <div className="absolute inset-0 flex items-center justify-center bg-[#1F1F1F]/35 opacity-0 transition group-hover:opacity-100">
+            <span className="flex h-14 w-14 items-center justify-center bg-[#D13438] text-white">
               <Play className="ml-0.5 h-7 w-7 fill-current" />
             </span>
           </div>
-          <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between gap-2 bg-[#0C1A2E]/90 px-3 py-1.5 text-xs font-bold text-white">
+          <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between gap-2 bg-[#1F1F1F]/90 px-3 py-1.5 text-xs font-bold text-white">
             <span className="truncate">{video.channel_name}</span>
-            <span className="shrink-0 font-mono text-[#F28E1E]">{relative}</span>
+            <span className="shrink-0 font-mono text-[#D13438]">{relative}</span>
           </div>
         </a>
 
@@ -156,7 +156,7 @@ export function VideoCard({
               </button>
 
               {video.is_on_demand && (
-                <span className="inline-flex items-center gap-1 bg-[#F28E1E] px-2.5 py-1 uppercase tracking-wide text-white">
+                <span className="inline-flex items-center gap-1 bg-[#D13438] px-2.5 py-1 uppercase tracking-wide text-white">
                   <Sparkles className="h-3.5 w-3.5" />
                   On-Demand
                 </span>
@@ -176,13 +176,13 @@ export function VideoCard({
                     video.error_message ||
                     "No captions available; summarized from description"
                   }
-                  className="inline-flex items-center gap-1 border border-[#D97706] bg-[#FFFBEB] px-2.5 py-1 text-[#92400E]"
+                  className="inline-flex items-center gap-1 border border-[#A4262C] bg-[#FFFBEB] px-2.5 py-1 text-[#92400E]"
                 >
                   <FileText className="h-3.5 w-3.5" />
                   From description — no captions
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 border border-[#15803D] bg-[#F0FDF4] px-2.5 py-1 text-[#166534]">
+                <span className="inline-flex items-center gap-1 border border-[#107C10] bg-[#F0FDF4] px-2.5 py-1 text-[#166534]">
                   Full Transcript
                 </span>
               )}
@@ -190,24 +190,24 @@ export function VideoCard({
               <button
                 type="button"
                 onClick={() => onSelectChannel(video.channel_id)}
-                className="text-sm font-bold text-[#285B94] underline-offset-2 hover:underline"
+                className="text-sm font-bold text-[#005A9E] underline-offset-2 hover:underline"
               >
                 {video.channel_name}
               </button>
 
-              <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#2B4263]">
-                <Calendar className="h-3.5 w-3.5 text-[#285B94]" />
+              <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#4A4A4A]">
+                <Calendar className="h-3.5 w-3.5 text-[#005A9E]" />
                 {exact}
               </span>
             </div>
 
             {/* Large Clear Video Title */}
-            <h2 className="text-xl font-bold leading-snug text-[#0C1A2E]">
+            <h2 className="text-xl font-bold leading-snug text-[#1F1F1F]">
               <a
                 href={video.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[#285B94] hover:underline"
+                className="hover:text-[#005A9E] hover:underline"
               >
                 {video.title}
               </a>
@@ -218,10 +218,10 @@ export function VideoCard({
               className={`border-l-4 px-4 py-3 text-base leading-relaxed ${
                 isFailed
                   ? "border-[#C81E1E] bg-[#FEF2F2] text-[#991B1B]"
-                  : "border-[#F28E1E] bg-[#F2F5F9] text-[#0C1A2E]"
+                  : "border-[#D13438] bg-[#F4F4F4] text-[#1F1F1F]"
               }`}
             >
-              <span className="mr-2 bg-[#133863] px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-wider text-white">
+              <span className="mr-2 bg-[#0078D7] px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-wider text-white">
                 TL;DR
               </span>
               <span className="font-medium">
@@ -237,7 +237,7 @@ export function VideoCard({
                     key={idx}
                     className="flex items-start gap-2.5 leading-relaxed"
                   >
-                    <span className="mt-2.5 h-2 w-2 shrink-0 bg-[#133863]" />
+                    <span className="mt-2.5 h-2 w-2 shrink-0 bg-[#0078D7]" />
                     <span>{point}</span>
                   </li>
                 ))}
@@ -246,25 +246,25 @@ export function VideoCard({
           </div>
 
           {/* Footer: Tools Mentioned + Large Touch-Friendly Action Buttons */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#CFD9E6] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#D4D4D4] pt-4">
             <div className="flex flex-wrap items-center gap-2">
               {video.tools_mentioned.length > 0 ? (
                 <>
-                  <Wrench className="h-4 w-4 text-[#285B94]" />
+                  <Wrench className="h-4 w-4 text-[#005A9E]" />
                   {video.tools_mentioned.map((tool) => (
                     <button
                       key={tool}
                       type="button"
                       onClick={() => onSelectTool(tool)}
                       title={`Filter videos mentioning "${tool}"`}
-                      className="border border-[#9FB3CC] bg-[#F2F5F9] px-2.5 py-1 font-mono text-xs font-bold text-[#133863] transition hover:border-[#133863] hover:bg-[#133863] hover:text-white"
+                      className="border border-[#A3A3A3] bg-[#F4F4F4] px-2.5 py-1 font-mono text-xs font-bold text-[#0078D7] transition hover:border-[#0078D7] hover:bg-[#0078D7] hover:text-white"
                     >
                       {tool}
                     </button>
                   ))}
                 </>
               ) : (
-                <span className="text-xs font-medium text-[#5B7290]">
+                <span className="text-xs font-medium text-[#666666]">
                   No specific tools named
                 </span>
               )}
@@ -274,11 +274,11 @@ export function VideoCard({
               <button
                 type="button"
                 onClick={() => handleCopy("summary")}
-                className="inline-flex items-center gap-1.5 border-2 border-[#133863] bg-white px-3.5 py-2 text-sm font-bold text-[#133863] transition hover:bg-[#133863] hover:text-white"
+                className="inline-flex items-center gap-1.5 border-2 border-[#0078D7] bg-white px-3.5 py-2 text-sm font-bold text-[#0078D7] transition hover:bg-[#0078D7] hover:text-white"
               >
                 {copiedType === "summary" ? (
                   <>
-                    <Check className="h-4 w-4 text-[#15803D]" />
+                    <Check className="h-4 w-4 text-[#107C10]" />
                     <span>Copied!</span>
                   </>
                 ) : (
@@ -292,11 +292,11 @@ export function VideoCard({
               <button
                 type="button"
                 onClick={() => handleCopy("url")}
-                className="inline-flex items-center gap-1.5 border-2 border-[#9FB3CC] bg-[#F2F5F9] px-3.5 py-2 text-sm font-bold text-[#0C1A2E] transition hover:border-[#133863] hover:bg-white"
+                className="inline-flex items-center gap-1.5 border-2 border-[#A3A3A3] bg-[#F4F4F4] px-3.5 py-2 text-sm font-bold text-[#1F1F1F] transition hover:border-[#0078D7] hover:bg-white"
               >
                 {copiedType === "url" ? (
                   <>
-                    <Check className="h-4 w-4 text-[#15803D]" />
+                    <Check className="h-4 w-4 text-[#107C10]" />
                     <span>Copied!</span>
                   </>
                 ) : (
@@ -311,7 +311,7 @@ export function VideoCard({
                 href={video.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 bg-[#F28E1E] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#D97706]"
+                className="inline-flex items-center gap-1.5 bg-[#D13438] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#A4262C]"
               >
                 Watch on YouTube
                 <ExternalLink className="h-4 w-4" />

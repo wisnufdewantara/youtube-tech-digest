@@ -67,20 +67,20 @@ export function SummarizeUrlModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1A2E]/75 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F1F1F]/75 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Summarize any YouTube URL"
     >
-      <div className="w-full max-w-lg overflow-hidden border-2 border-[#133863] bg-white">
-        <div className="flex items-center justify-between bg-[#133863] px-6 py-4 text-white">
+      <div className="w-full max-w-lg overflow-hidden border-2 border-[#0078D7] bg-white">
+        <div className="flex items-center justify-between bg-[#0078D7] px-6 py-4 text-white">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center bg-[#F28E1E] text-white">
+            <span className="flex h-9 w-9 items-center justify-center bg-[#D13438] text-white">
               <Sparkles className="h-5 w-5" />
             </span>
             <div>
               <h2 className="text-lg font-bold">Summarize Any YouTube Video</h2>
-              <p className="text-xs text-[#E1EBF5]">
+              <p className="text-xs text-[#E6E6E6]">
                 Paste a YouTube link for an instant AI summary.
               </p>
             </div>
@@ -89,7 +89,7 @@ export function SummarizeUrlModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="border border-white/40 bg-[#1A4278] p-2 text-white hover:bg-[#F28E1E]"
+            className="border border-white/40 bg-[#008272] p-2 text-white hover:bg-[#D13438]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -99,7 +99,7 @@ export function SummarizeUrlModal({
           <div>
             <label
               htmlFor="yt-url-modal-input"
-              className="mb-1.5 block text-sm font-bold text-[#0C1A2E]"
+              className="mb-1.5 block text-sm font-bold text-[#1F1F1F]"
             >
               YouTube Video Link
             </label>
@@ -109,7 +109,7 @@ export function SummarizeUrlModal({
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://www.youtube.com/watch?v=..."
-              className="w-full border-2 border-[#9FB3CC] bg-[#F2F5F9] px-4 py-3 text-base text-[#0C1A2E] placeholder:text-[#5B7290] focus:border-[#133863] focus:bg-white focus:outline-none"
+              className="w-full border-2 border-[#A3A3A3] bg-[#F4F4F4] px-4 py-3 text-base text-[#1F1F1F] placeholder:text-[#666666] focus:border-[#0078D7] focus:bg-white focus:outline-none"
               required
             />
           </div>
@@ -120,7 +120,7 @@ export function SummarizeUrlModal({
             </p>
           )}
           {notice && (
-            <p className="border-l-4 border-[#15803D] bg-[#F0FDF4] px-3.5 py-2.5 text-sm font-semibold text-[#166534]">
+            <p className="border-l-4 border-[#107C10] bg-[#F0FDF4] px-3.5 py-2.5 text-sm font-semibold text-[#166534]">
               {notice}
             </p>
           )}
@@ -129,14 +129,14 @@ export function SummarizeUrlModal({
             <button
               type="button"
               onClick={onClose}
-              className="border-2 border-[#9FB3CC] bg-white px-4 py-2.5 text-sm font-bold text-[#0C1A2E] hover:border-[#133863]"
+              className="border-2 border-[#A3A3A3] bg-white px-4 py-2.5 text-sm font-bold text-[#1F1F1F] hover:border-[#0078D7]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 bg-[#F28E1E] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#D97706] disabled:opacity-50"
+              className="inline-flex items-center gap-2 bg-[#D13438] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#A4262C] disabled:opacity-50"
             >
               {loading ? (
                 <>
