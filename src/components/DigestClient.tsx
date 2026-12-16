@@ -53,6 +53,25 @@ export function DigestClient({ initialData }: DigestClientProps) {
     return counts;
   }, [videos]);
 
+  const topTools = useMemo(() => {
+    const map = new Map<string, { name: string; count: number }>();
+    for (const v of videos) {
+      const seenInVideo = new Set<string>();
+      for (const rawTool of v.tools_mentioned || []) {
+        const name = rawTool.trim();
+        const key = name.toLowerCase();
+        if (!key || seenInVideo.has(key)) continue;
+        seenInVideo.add(key);
+        const existing = map.get(key);
+        if (existing) existing.count += 1;
+        else map.set(key, { name, count: 1 });
+      }
+    }
+    return [...map.values()]
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+      .slice(0, 10);
+  }, [videos]);
+
   const filteredVideos = useMemo(() => {
     const q = search.trim().toLowerCase();
     return videos.filter((v) => {
@@ -201,6 +220,7 @@ export function DigestClient({ initialData }: DigestClientProps) {
           onChannelChange={setSelectedChannel}
           channels={channels}
           topicCounts={topicCounts}
+          topTools={topTools}
           totalFiltered={filteredVideos.length}
           totalVideos={videos.length}
         />

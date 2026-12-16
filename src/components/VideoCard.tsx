@@ -1,11 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import {
   AlertCircle,
   Calendar,
+  Check,
+  Copy,
   ExternalLink,
   FileText,
+  Link2,
   Play,
   Sparkles,
   Wrench,
@@ -54,6 +58,7 @@ export function VideoCard({
   onSelectTopic,
   onSelectChannel,
 }: VideoCardProps) {
+  const [copiedType, setCopiedType] = useState<"summary" | "url" | null>(null);
   const { relative, exact } = formatDate(video.published_at);
   const tagClass =
     TOPIC_COLORS[video.topic_tag] || TOPIC_COLORS.other;
@@ -61,6 +66,34 @@ export function VideoCard({
   const isFallback =
     video.status === "fallback_summarized" ||
     video.content_source === "metadata_fallback";
+
+  async function handleCopy(type: "summary" | "url") {
+    const text =
+      type === "url"
+        ? video.url
+        : [
+            `### ${video.title}`,
+            `**Channel:** ${video.channel_name} | **Topic:** ${video.topic_tag}`,
+            `**TL;DR:** ${video.tldr || "N/A"}`,
+            video.key_points.length > 0
+              ? `**Key Points:**\n${video.key_points.map((p) => `- ${p}`).join("\n")}`
+              : "",
+            video.tools_mentioned.length > 0
+              ? `**Tools / Models:** ${video.tools_mentioned.join(", ")}`
+              : "",
+            `**Watch:** ${video.url}`,
+          ]
+            .filter(Boolean)
+            .join("\n\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedType(type);
+      setTimeout(() => setCopiedType(null), 1800);
+    } catch {
+      // Clipboard API unavailable in non-secure context
+    }
+  }
 
   return (
     <article className="group rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-4 sm:p-5 transition hover:border-zinc-700 hover:bg-zinc-900/80">
@@ -218,12 +251,48 @@ export function VideoCard({
               )}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               {video.model_used && (
-                <span className="hidden sm:inline font-mono text-[10px] text-zinc-600">
+                <span className="hidden md:inline font-mono text-[10px] text-zinc-600">
                   {video.model_used.replace(":free", "")}
                 </span>
               )}
+              <button
+                type="button"
+                onClick={() => handleCopy("summary")}
+                title="Copy Markdown summary"
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100"
+              >
+                {copiedType === "summary" ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    <span className="text-emerald-300">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>Copy Summary</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCopy("url")}
+                title="Copy YouTube link"
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100"
+              >
+                {copiedType === "url" ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    <span className="text-emerald-300">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Link2 className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Copy Link</span>
+                  </>
+                )}
+              </button>
               <a
                 href={video.url}
                 target="_blank"

@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { Flame, Search, X } from "lucide-react";
 import { TOPIC_TAGS, type Channel } from "@/lib/types";
 
 interface FilterBarProps {
@@ -12,6 +12,7 @@ interface FilterBarProps {
   onChannelChange: (channelId: string) => void;
   channels: Channel[];
   topicCounts: Record<string, number>;
+  topTools: Array<{ name: string; count: number }>;
   totalFiltered: number;
   totalVideos: number;
 }
@@ -25,6 +26,7 @@ export function FilterBar({
   onChannelChange,
   channels,
   topicCounts,
+  topTools,
   totalFiltered,
   totalVideos,
 }: FilterBarProps) {
@@ -128,6 +130,35 @@ export function FilterBar({
           )}
         </div>
       </div>
+
+      {/* Collective Top Mentioned Tools & Keywords */}
+      {topTools.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-zinc-800/70 pt-3">
+          <span className="mr-1 inline-flex items-center gap-1 font-mono text-[11px] text-zinc-500">
+            <Flame className="h-3 w-3 text-amber-400" />
+            Top tools mentioned:
+          </span>
+          {topTools.map((tool) => {
+            const isActive =
+              search.trim().toLowerCase() === tool.name.toLowerCase();
+            return (
+              <button
+                key={tool.name}
+                type="button"
+                onClick={() => onSearchChange(isActive ? "" : tool.name)}
+                className={`rounded-md border px-2 py-0.5 font-mono text-[11px] transition ${
+                  isActive
+                    ? "border-emerald-500/60 bg-emerald-500/20 text-emerald-200"
+                    : "border-zinc-800 bg-zinc-950/80 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                }`}
+              >
+                {tool.name}
+                <span className="ml-1 text-zinc-500">({tool.count})</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
