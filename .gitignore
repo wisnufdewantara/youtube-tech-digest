@@ -1,6 +1,7 @@
 # Catatan kerja pribadi, brief internal, + credentials (lokal saja, JANGAN pernah di-commit)
 .markdown/
 **/.markdown/
+n8n/
 
 # Secrets / env
 .env
