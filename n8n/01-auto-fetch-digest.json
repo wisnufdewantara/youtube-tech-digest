@@ -106,6 +106,7 @@
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
       "position": [-480, 200],
+      "executeOnce": true,
       "credentials": {
         "supabaseApi": {
           "id": "REPLACE_WITH_SUPABASE_CREDENTIAL_ID",
@@ -124,6 +125,7 @@
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
       "position": [-480, 440],
+      "alwaysOutputData": true,
       "credentials": {
         "supabaseApi": {
           "id": "REPLACE_WITH_SUPABASE_CREDENTIAL_ID",
@@ -482,10 +484,10 @@
       "main": [[{ "node": "Create Fetch Run Log", "type": "main", "index": 0 }]]
     },
     "Create Fetch Run Log": {
-      "main": [[
-        { "node": "Get Active Channels", "type": "main", "index": 0 },
-        { "node": "Get Existing Videos", "type": "main", "index": 0 }
-      ]]
+      "main": [[{ "node": "Get Existing Videos", "type": "main", "index": 0 }]]
+    },
+    "Get Existing Videos": {
+      "main": [[{ "node": "Get Active Channels", "type": "main", "index": 0 }]]
     },
     "Get Active Channels": {
       "main": [[{ "node": "Fetch YouTube RSS", "type": "main", "index": 0 }]]
