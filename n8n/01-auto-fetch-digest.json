@@ -1,0 +1,536 @@
+{
+  "name": "YouTube Tech Digest — 01 Auto-Fetch & Summarize",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 2
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every 2 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-1200, 120]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-1200, 320]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fetch-digest",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Manual Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-1200, 520],
+      "webhookId": "fetch-digest",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_WEBHOOK_SECRET_CREDENTIAL_ID",
+          "name": "Digest Webhook Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const triggerSource = $input.first()?.json?.headers ? 'webhook' : 'n8n_schedule';\nreturn [{ json: { trigger_source: triggerSource, started_at: new Date().toISOString() } }];"
+      },
+      "id": "init-run-meta",
+      "name": "Init Run Metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-940, 320]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "tableId": "fetch_runs",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "trigger_source",
+              "fieldValue": "={{ $json.trigger_source }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "running"
+            }
+          ]
+        }
+      },
+      "id": "create-fetch-run",
+      "name": "Create Fetch Run Log",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [-720, 320],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase YouTube Tech Digest"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "channels",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "is_active",
+              "condition": "eq",
+              "keyValue": "true"
+            }
+          ]
+        }
+      },
+      "id": "get-active-channels",
+      "name": "Get Active Channels",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [-480, 200],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase YouTube Tech Digest"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "videos",
+        "returnAll": true
+      },
+      "id": "get-existing-videos",
+      "name": "Get Existing Videos",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [-480, 440],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase YouTube Tech Digest"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://www.youtube.com/feeds/videos.xml?channel_id={{ $json.channel_id }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "id": "fetch-youtube-rss",
+      "name": "Fetch YouTube RSS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-240, 200],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const MAX_PER_CHANNEL = 3;\nconst MAX_VIDEOS_PER_RUN = 5;\n\nconst runRow = $('Create Fetch Run Log').first().json;\nconst channels = $('Get Active Channels').all().map(i => i.json);\nconst existingRows = $('Get Existing Videos').all().map(i => i.json);\nconst rssItems = $input.all();\n\n// Only skip videos that already succeeded (allow failed ones to retry automatically)\nconst doneVideoIds = new Set(\n  existingRows\n    .filter(v => v.video_id && v.status !== 'failed')\n    .map(v => v.video_id)\n);\n\nfunction decodeXml(str = '') {\n  return str\n    .replace(/&amp;/g, '&')\n    .replace(/&lt;/g, '<')\n    .replace(/&gt;/g, '>')\n    .replace(/&quot;/g, '\"')\n    .replace(/&#39;/g, \"'\")\n    .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, '$1')\n    .trim();\n}\n\nconst errors = [];\nconst discovered = [];\n\nfor (let idx = 0; idx < rssItems.length; idx++) {\n  const item = rssItems[idx];\n  const ch = channels[idx] || {};\n  const xml = item.json?.data || item.json?.body || '';\n\n  if (item.json?.error || !xml || typeof xml !== 'string' || !xml.includes('<entry>')) {\n    errors.push({\n      stage: 'rss_fetch',\n      channel: ch.name || ch.channel_id || `index_${idx}`,\n      message: item.json?.error?.message || 'Empty or invalid YouTube RSS response'\n    });\n    continue;\n  }\n\n  const entryMatches = xml.match(/<entry>[\\s\\S]*?<\\/entry>/g) || [];\n  let addedForChannel = 0;\n\n  for (const entry of entryMatches) {\n    if (addedForChannel >= MAX_PER_CHANNEL) break;\n\n    const videoId = (entry.match(/<yt:videoId>([^<]+)<\\/yt:videoId>/) || [])[1]?.trim();\n    const title = decodeXml((entry.match(/<title>([\\s\\S]*?)<\\/title>/) || [])[1] || '');\n    const publishedAt = (entry.match(/<published>([^<]+)<\\/published>/) || [])[1]?.trim();\n    const description = decodeXml((entry.match(/<media:description>([\\s\\S]*?)<\\/media:description>/) || [])[1] || '');\n    const authorName = decodeXml((entry.match(/<name>([\\s\\S]*?)<\\/name>/) || [])[1] || ch.name || 'Unknown Channel');\n\n    if (!videoId || !title) continue;\n    // Skip YouTube Shorts if explicitly marked with #shorts in title and empty description\n    addedForChannel++;\n\n    discovered.push({\n      run_id: runRow.id,\n      channels_checked: channels.length,\n      video_id: videoId,\n      channel_id: ch.channel_id || '',\n      channel_name: ch.name || authorName,\n      title,\n      url: `https://www.youtube.com/watch?v=${videoId}`,\n      thumbnail_url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,\n      published_at: publishedAt || new Date().toISOString(),\n      description: description.slice(0, 4000),\n      rss_errors: errors\n    });\n  }\n}\n\n// Sort newest first and filter out already-summarized videos\ndiscovered.sort((a, b) => new Date(b.published_at) - new Date(a.published_at));\nconst pending = discovered\n  .filter(v => !doneVideoIds.has(v.video_id))\n  .slice(0, MAX_VIDEOS_PER_RUN);\n\nif (pending.length === 0) {\n  return [{\n    json: {\n      _no_new_videos: true,\n      run_id: runRow.id,\n      channels_checked: channels.length,\n      videos_found: discovered.length,\n      rss_errors: errors\n    }\n  }];\n}\n\nreturn pending.map(v => ({\n  json: {\n    ...v,\n    _no_new_videos: false,\n    videos_found: discovered.length\n  }\n}));"
+      },
+      "id": "parse-and-dedup",
+      "name": "Parse RSS & Deduplicate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [20, 320]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "has-new-videos",
+              "leftValue": "={{ $json._no_new_videos }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-has-new-videos",
+      "name": "Any New Videos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [260, 320]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "fetch_runs",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.run_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ ($json.rss_errors && $json.rss_errors.length > 0) ? 'partial' : 'success' }}"
+            },
+            {
+              "fieldId": "channels_checked",
+              "fieldValue": "={{ $json.channels_checked }}"
+            },
+            {
+              "fieldId": "videos_found",
+              "fieldValue": "={{ $json.videos_found }}"
+            },
+            {
+              "fieldId": "videos_summarized",
+              "fieldValue": "0"
+            },
+            {
+              "fieldId": "summary_message",
+              "fieldValue": "={{ 'Checked ' + $json.channels_checked + ' channels. All recent videos are already up to date.' }}"
+            },
+            {
+              "fieldId": "error_details",
+              "fieldValue": "={{ JSON.stringify($json.rss_errors || []) }}"
+            },
+            {
+              "fieldId": "finished_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "id": "finish-noop-run",
+      "name": "Finish Run (Up To Date)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [520, 520],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase YouTube Tech Digest"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extracts YouTube captions (English preferred) with graceful fallback to video description.\n// Applies smart head+middle+tail sampling for long videos so conclusions are preserved.\nconst MAX_CHARS = 12000;\n\nfunction smartTruncate(text) {\n  if (text.length <= MAX_CHARS) return text;\n  const head = text.slice(0, 6000);\n  const midStart = Math.floor(text.length / 2) - 1500;\n  const mid = text.slice(Math.max(6000, midStart), Math.max(6000, midStart) + 3000);\n  const tail = text.slice(-3000);\n  return `${head}\\n\\n[...middle section sampled for long video...]\\n\\n${mid}\\n\\n[...ending section...]\\n\\n${tail}`;\n}\n\nfunction decodeEntities(s = '') {\n  return s\n    .replace(/&amp;/g, '&')\n    .replace(/&lt;/g, '<')\n    .replace(/&gt;/g, '>')\n    .replace(/&quot;/g, '\"')\n    .replace(/&#39;/g, \"'\")\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nconst results = [];\n\nfor (const item of $input.all()) {\n  const v = item.json;\n  let transcript = '';\n  let contentSource = 'metadata_fallback';\n  let transcriptNote = null;\n\n  try {\n    const html = await this.helpers.httpRequest({\n      method: 'GET',\n      url: `https://www.youtube.com/watch?v=${v.video_id}`,\n      headers: {\n        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',\n        'Accept-Language': 'en-US,en;q=0.9'\n      },\n      returnFullResponse: false,\n      timeout: 12000\n    });\n\n    const captionMatch = typeof html === 'string' && html.match(/\"captionTracks\":(\\[.*?\\])/);\n    if (captionMatch && captionMatch[1]) {\n      const tracks = JSON.parse(captionMatch[1]);\n      const chosen =\n        tracks.find(t => t.languageCode === 'en' && !t.kind) ||\n        tracks.find(t => t.languageCode === 'en') ||\n        tracks.find(t => (t.languageCode || '').startsWith('en')) ||\n        tracks[0];\n\n      if (chosen && chosen.baseUrl) {\n        const xml = await this.helpers.httpRequest({\n          method: 'GET',\n          url: chosen.baseUrl,\n          timeout: 10000\n        });\n        if (typeof xml === 'string' && xml.includes('<text')) {\n          const parts = [...xml.matchAll(/<text[^>]*>([\\s\\S]*?)<\\/text>/g)]\n            .map(m => decodeEntities(m[1]))\n            .filter(Boolean);\n          const joined = parts.join(' ');\n          if (joined.length >= 120) {\n            transcript = smartTruncate(joined);\n            contentSource = 'transcript';\n          } else {\n            transcriptNote = 'Captions too short; fell back to title + description.';\n          }\n        } else {\n          transcriptNote = 'Caption XML empty; fell back to title + description.';\n        }\n      } else {\n        transcriptNote = 'No caption tracks found; fell back to title + description.';\n      }\n    } else {\n      transcriptNote = 'Captions unavailable or disabled on video; fell back to title + description.';\n    }\n  } catch (err) {\n    transcriptNote = `Transcript fetch skipped (${err.message || 'network/caption limit'}); fell back to title + description.`;\n  }\n\n  const sourcePayload = contentSource === 'transcript'\n    ? `TITLE: ${v.title}\\nCHANNEL: ${v.channel_name}\\nDESCRIPTION: ${(v.description || '').slice(0, 1200)}\\n\\nTRANSCRIPT:\\n${transcript}`\n    : `TITLE: ${v.title}\\nCHANNEL: ${v.channel_name}\\nNOTE: No transcript/captions available. Summarize strictly from title and description without inventing details.\\n\\nDESCRIPTION:\\n${v.description || '(No description provided)'}`;\n\n  const systemPrompt = `You are a senior AI & software engineering editor writing for busy developers.\nReturn ONLY a valid JSON object (no markdown fences, no commentary) with this exact schema:\n{\n  \"tldr\": \"One crisp sentence (max 180 chars) stating what the video is about and why a developer should care.\",\n  \"key_points\": [\"3 to 5 concise, concrete technical takeaways\"],\n  \"tools_mentioned\": [\"Exact names of AI models, tools, libraries, frameworks, MCP servers, or products explicitly mentioned in the source text\"],\n  \"topic_tag\": \"Exactly one of: AI models | AI coding tools | MCP | frameworks | dev tooling | other\"\n}\nStrict rules:\n- NEVER hallucinate or guess tool, model, or library names not explicitly present in the provided text.\n- If no specific tools/models are named, return an empty array [].\n- Keep key_points factual and scannable (each under 140 chars).\n- If summarizing from description only, be honest and stick strictly to what is stated.`;\n\n  results.push({\n    json: {\n      ...v,\n      content_source: contentSource,\n      transcript_note: transcriptNote,\n      system_prompt: systemPrompt,\n      user_prompt: sourcePayload\n    }\n  });\n}\n\nreturn results;"
+      },
+      "id": "extract-transcript",
+      "name": "Extract Transcript (with Fallback)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "HTTP-Referer",
+              "value": "https://github.com/wisnufdewantara/youtube-tech-digest"
+            },
+            {
+              "name": "X-Title",
+              "value": "YouTube Tech Digest"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'nvidia/nemotron-3.5-super-vl:free', temperature: 0.2, max_tokens: 900, reasoning: { enabled: false }, messages: [ { role: 'system', content: $json.system_prompt }, { role: 'user', content: $json.user_prompt } ] }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "llm-primary",
+      "name": "OpenRouter Primary (Nemotron 3.5 Free)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [780, 120],
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_OPENROUTER_CREDENTIAL_ID",
+          "name": "OpenRouter API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "HTTP-Referer",
+              "value": "https://github.com/wisnufdewantara/youtube-tech-digest"
+            },
+            {
+              "name": "X-Title",
+              "value": "YouTube Tech Digest"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'openrouter/free', temperature: 0.2, max_tokens: 900, reasoning: { enabled: false }, messages: [ { role: 'system', content: $('Extract Transcript (with Fallback)').item.json.system_prompt }, { role: 'user', content: $('Extract Transcript (with Fallback)').item.json.user_prompt } ] }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "llm-fallback",
+      "name": "OpenRouter Fallback (Auto Free Router)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1040, 280],
+      "continueOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_OPENROUTER_CREDENTIAL_ID",
+          "name": "OpenRouter API"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "merge-llm-results",
+      "name": "Merge LLM Results",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [1280, 180]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ALLOWED_TAGS = ['AI models', 'AI coding tools', 'MCP', 'frameworks', 'dev tooling', 'other'];\n\nfunction normalizeTag(tag) {\n  if (!tag || typeof tag !== 'string') return 'other';\n  const found = ALLOWED_TAGS.find(t => t.toLowerCase() === tag.trim().toLowerCase());\n  return found || 'other';\n}\n\nfunction parseLlmJson(rawText) {\n  if (!rawText || typeof rawText !== 'string') throw new Error('Empty LLM response');\n  const cleaned = rawText\n    .replace(/^```(?:json)?\\s*/i, '')\n    .replace(/```\\s*$/i, '')\n    .trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) throw new Error('No JSON object found in LLM response');\n  return JSON.parse(cleaned.slice(start, end + 1));\n}\n\nconst sourceItems = $('Extract Transcript (with Fallback)').all();\nconst llmItems = $input.all();\nconst output = [];\n\nfor (let i = 0; i < llmItems.length; i++) {\n  const llm = llmItems[i].json;\n  const src = sourceItems[i]?.json || sourceItems[0]?.json || {};\n\n  try {\n    if (llm.error) {\n      throw new Error(llm.error.message || JSON.stringify(llm.error));\n    }\n    const content = llm.choices?.[0]?.message?.content;\n    const parsed = parseLlmJson(content);\n\n    const tldr = typeof parsed.tldr === 'string' && parsed.tldr.trim()\n      ? parsed.tldr.trim()\n      : src.title;\n    const keyPoints = Array.isArray(parsed.key_points)\n      ? parsed.key_points.map(p => String(p).trim()).filter(Boolean).slice(0, 5)\n      : [];\n    const tools = Array.isArray(parsed.tools_mentioned)\n      ? [...new Set(parsed.tools_mentioned.map(t => String(t).trim()).filter(Boolean))].slice(0, 12)\n      : [];\n\n    const isFallback = src.content_source !== 'transcript';\n\n    output.push({\n      json: {\n        run_id: src.run_id,\n        channels_checked: src.channels_checked,\n        videos_found: src.videos_found,\n        rss_errors: src.rss_errors || [],\n        video_id: src.video_id,\n        channel_id: src.channel_id,\n        channel_name: src.channel_name,\n        title: src.title,\n        url: src.url,\n        thumbnail_url: src.thumbnail_url,\n        published_at: src.published_at,\n        description: src.description || '',\n        tldr,\n        key_points: keyPoints.length >= 1 ? keyPoints : ['Summary generated from available video metadata.'],\n        tools_mentioned: tools,\n        topic_tag: normalizeTag(parsed.topic_tag),\n        content_source: src.content_source || 'metadata_fallback',\n        status: isFallback ? 'fallback_summarized' : 'summarized',\n        model_used: llm.model || 'openrouter/free',\n        error_message: src.transcript_note || null,\n        is_on_demand: false\n      }\n    });\n  } catch (err) {\n    output.push({\n      json: {\n        run_id: src.run_id,\n        channels_checked: src.channels_checked,\n        videos_found: src.videos_found,\n        rss_errors: src.rss_errors || [],\n        video_id: src.video_id,\n        channel_id: src.channel_id,\n        channel_name: src.channel_name,\n        title: src.title,\n        url: src.url,\n        thumbnail_url: src.thumbnail_url,\n        published_at: src.published_at,\n        description: src.description || '',\n        tldr: 'AI summary temporarily unavailable due to free-tier LLM rate limit or error. Will retry automatically on next run.',\n        key_points: [],\n        tools_mentioned: [],\n        topic_tag: 'other',\n        content_source: src.content_source || 'none',\n        status: 'failed',\n        model_used: llm.model || null,\n        error_message: `LLM summarization failed: ${err.message}`,\n        is_on_demand: false\n      }\n    });\n  }\n}\n\nreturn output;"
+      },
+      "id": "validate-summary",
+      "name": "Validate & Format Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1520, 180]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "tableId": "videos",
+        "fieldsUi": {
+          "fieldValues": [
+            { "fieldId": "video_id", "fieldValue": "={{ $json.video_id }}" },
+            { "fieldId": "channel_id", "fieldValue": "={{ $json.channel_id }}" },
+            { "fieldId": "channel_name", "fieldValue": "={{ $json.channel_name }}" },
+            { "fieldId": "title", "fieldValue": "={{ $json.title }}" },
+            { "fieldId": "url", "fieldValue": "={{ $json.url }}" },
+            { "fieldId": "thumbnail_url", "fieldValue": "={{ $json.thumbnail_url }}" },
+            { "fieldId": "published_at", "fieldValue": "={{ $json.published_at }}" },
+            { "fieldId": "description", "fieldValue": "={{ $json.description }}" },
+            { "fieldId": "tldr", "fieldValue": "={{ $json.tldr }}" },
+            { "fieldId": "key_points", "fieldValue": "={{ JSON.stringify($json.key_points) }}" },
+            { "fieldId": "tools_mentioned", "fieldValue": "={{ $json.tools_mentioned }}" },
+            { "fieldId": "topic_tag", "fieldValue": "={{ $json.topic_tag }}" },
+            { "fieldId": "content_source", "fieldValue": "={{ $json.content_source }}" },
+            { "fieldId": "status", "fieldValue": "={{ $json.status }}" },
+            { "fieldId": "model_used", "fieldValue": "={{ $json.model_used }}" },
+            { "fieldId": "error_message", "fieldValue": "={{ $json.error_message }}" },
+            { "fieldId": "is_on_demand", "fieldValue": "={{ $json.is_on_demand }}" }
+          ]
+        }
+      },
+      "id": "upsert-video",
+      "name": "Save Video to Supabase",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [1760, 180],
+      "continueOnFail": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase YouTube Tech Digest"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $('Validate & Format Summary').all().map(i => i.json);\nconst first = items[0] || {};\n\nconst summarized = items.filter(v => v.status === 'summarized').length;\nconst fallback = items.filter(v => v.status === 'fallback_summarized').length;\nconst failed = items.filter(v => v.status === 'failed').length;\nconst errors = [\n  ...(first.rss_errors || []),\n  ...items\n    .filter(v => v.status === 'failed')\n    .map(v => ({ stage: 'llm_summarize', video_id: v.video_id, title: v.title, message: v.error_message }))\n];\n\nlet status = 'success';\nif (failed > 0 && (summarized + fallback) === 0) status = 'failed';\nelse if (failed > 0 || errors.length > 0) status = 'partial';\n\nconst summaryMessage = `Checked ${first.channels_checked || 0} channels: ${summarized} transcript summaries, ${fallback} metadata-fallback summaries, ${failed} failed.`;\n\nreturn [{\n  json: {\n    run_id: first.run_id,\n    status,\n    channels_checked: first.channels_checked || 0,\n    videos_found: first.videos_found || items.length,\n    videos_summarized: summarized,\n    videos_fallback: fallback,\n    videos_failed: failed,\n    summary_message: summaryMessage,\n    error_details: errors,\n    finished_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "aggregate-run-stats",
+      "name": "Aggregate Run Stats",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2000, 180]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "fetch_runs",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.run_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ $json.status }}"
+            },
+            {
+              "fieldId": "channels_checked",
+              "fieldValue": "={{ $json.channels_checked }}"
+            },
+            {
+              "fieldId": "videos_found",
+              "fieldValue": "={{ $json.videos_found }}"
+            },
+            {
+              "fieldId": "videos_summarized",
+              "fieldValue": "={{ $json.videos_summarized }}"
+            },
+            {
+              "fieldId": "videos_fallback",
+              "fieldValue": "={{ $json.videos_fallback }}"
+            },
+            {
+              "fieldId": "videos_failed",
+              "fieldValue": "={{ $json.videos_failed }}"
+            },
+            {
+              "fieldId": "summary_message",
+              "fieldValue": "={{ $json.summary_message }}"
+            },
+            {
+              "fieldId": "error_details",
+              "fieldValue": "={{ JSON.stringify($json.error_details) }}"
+            },
+            {
+              "fieldId": "finished_at",
+              "fieldValue": "={{ $json.finished_at }}"
+            }
+          ]
+        }
+      },
+      "id": "update-fetch-run",
+      "name": "Finalize Fetch Run Log",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [2240, 180],
+      "credentials": {
+        "supabaseApi": {
+          "id": "REPLACE_WITH_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase YouTube Tech Digest"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 2 Hours": {
+      "main": [[{ "node": "Init Run Metadata", "type": "main", "index": 0 }]]
+    },
+    "Manual Run": {
+      "main": [[{ "node": "Init Run Metadata", "type": "main", "index": 0 }]]
+    },
+    "Manual Webhook Trigger": {
+      "main": [[{ "node": "Init Run Metadata", "type": "main", "index": 0 }]]
+    },
+    "Init Run Metadata": {
+      "main": [[{ "node": "Create Fetch Run Log", "type": "main", "index": 0 }]]
+    },
+    "Create Fetch Run Log": {
+      "main": [[
+        { "node": "Get Active Channels", "type": "main", "index": 0 },
+        { "node": "Get Existing Videos", "type": "main", "index": 0 }
+      ]]
+    },
+    "Get Active Channels": {
+      "main": [[{ "node": "Fetch YouTube RSS", "type": "main", "index": 0 }]]
+    },
+    "Fetch YouTube RSS": {
+      "main": [[{ "node": "Parse RSS & Deduplicate", "type": "main", "index": 0 }]]
+    },
+    "Parse RSS & Deduplicate": {
+      "main": [[{ "node": "Any New Videos?", "type": "main", "index": 0 }]]
+    },
+    "Any New Videos?": {
+      "main": [
+        [{ "node": "Extract Transcript (with Fallback)", "type": "main", "index": 0 }],
+        [{ "node": "Finish Run (Up To Date)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Extract Transcript (with Fallback)": {
+      "main": [[{ "node": "OpenRouter Primary (Nemotron 3.5 Free)", "type": "main", "index": 0 }]]
+    },
+    "OpenRouter Primary (Nemotron 3.5 Free)": {
+      "main": [
+        [{ "node": "Merge LLM Results", "type": "main", "index": 0 }],
+        [{ "node": "OpenRouter Fallback (Auto Free Router)", "type": "main", "index": 0 }]
+      ]
+    },
+    "OpenRouter Fallback (Auto Free Router)": {
+      "main": [[{ "node": "Merge LLM Results", "type": "main", "index": 1 }]]
+    },
+    "Merge LLM Results": {
+      "main": [[{ "node": "Validate & Format Summary", "type": "main", "index": 0 }]]
+    },
+    "Validate & Format Summary": {
+      "main": [[{ "node": "Save Video to Supabase", "type": "main", "index": 0 }]]
+    },
+    "Save Video to Supabase": {
+      "main": [[{ "node": "Aggregate Run Stats", "type": "main", "index": 0 }]]
+    },
+    "Aggregate Run Stats": {
+      "main": [[{ "node": "Finalize Fetch Run Log", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

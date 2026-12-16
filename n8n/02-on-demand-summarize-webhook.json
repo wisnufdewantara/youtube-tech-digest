@@ -1,0 +1,170 @@
+{
+  "name": "YouTube Tech Digest — 02 On-Demand Summarize Webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "summarize-video",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-on-demand",
+      "name": "Webhook: Summarize URL",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-900, 240],
+      "webhookId": "summarize-video",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_WEBHOOK_SECRET_CREDENTIAL_ID",
+          "name": "Digest Webhook Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json || {};\nconst rawUrl = String(body.url || body.videoId || '').trim();\n\nfunction extractVideoId(input) {\n  if (/^[a-zA-Z0-9_-]{11}$/.test(input)) return input;\n  const patterns = [\n    /[?&]v=([a-zA-Z0-9_-]{11})/,\n    /youtu\\.be\\/([a-zA-Z0-9_-]{11})/,\n    /youtube\\.com\\/shorts\\/([a-zA-Z0-9_-]{11})/,\n    /youtube\\.com\\/embed\\/([a-zA-Z0-9_-]{11})/\n  ];\n  for (const re of patterns) {\n    const m = input.match(re);\n    if (m && m[1]) return m[1];\n  }\n  return null;\n}\n\nconst videoId = extractVideoId(rawUrl);\nif (!videoId) {\n  return [{ json: { error: 'Invalid YouTube URL or video ID', statusCode: 400 } }];\n}\n\nreturn [{\n  json: {\n    video_id: videoId,\n    url: `https://www.youtube.com/watch?v=${videoId}`,\n    thumbnail_url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`\n  }\n}];"
+      },
+      "id": "parse-video-url",
+      "name": "Parse YouTube URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-660, 240]
+    },
+    {
+      "parameters": {
+        "jsCode": "const v = $input.first().json;\nif (v.error) return [{ json: v }];\n\nconst MAX_CHARS = 12000;\nfunction smartTruncate(text) {\n  if (text.length <= MAX_CHARS) return text;\n  const head = text.slice(0, 6000);\n  const midStart = Math.floor(text.length / 2) - 1500;\n  const mid = text.slice(Math.max(6000, midStart), Math.max(6000, midStart) + 3000);\n  const tail = text.slice(-3000);\n  return `${head}\\n\\n[...middle section sampled...]\\n\\n${mid}\\n\\n[...ending section...]\\n\\n${tail}`;\n}\nfunction decodeEntities(s = '') {\n  return s\n    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')\n    .replace(/&quot;/g, '\"').replace(/&#39;/g, \"'\").replace(/\\s+/g, ' ').trim();\n}\n\nlet title = `YouTube Video (${v.video_id})`;\nlet channelName = 'YouTube';\nlet channelId = 'on-demand';\nlet description = '';\nlet publishedAt = new Date().toISOString();\nlet transcript = '';\nlet contentSource = 'metadata_fallback';\nlet transcriptNote = null;\n\n// 1. oEmbed for reliable title & author\ntry {\n  const oembed = await this.helpers.httpRequest({\n    method: 'GET',\n    url: `https://www.youtube.com/oembed?url=${encodeURIComponent(v.url)}&format=json`,\n    timeout: 10000\n  });\n  if (oembed?.title) title = oembed.title;\n  if (oembed?.author_name) channelName = oembed.author_name;\n} catch (_) {}\n\n// 2. Watch page for description, channelId, publishedAt, and captions\ntry {\n  const html = await this.helpers.httpRequest({\n    method: 'GET',\n    url: v.url,\n    headers: {\n      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',\n      'Accept-Language': 'en-US,en;q=0.9'\n    },\n    timeout: 12000\n  });\n\n  if (typeof html === 'string') {\n    const cid = html.match(/\"channelId\":\"(UC[a-zA-Z0-9_-]+)\"/);\n    if (cid?.[1]) channelId = cid[1];\n    const pub = html.match(/\"publishDate\":\"([^\"]+)\"/);\n    if (pub?.[1]) publishedAt = new Date(pub[1]).toISOString();\n    const desc = html.match(/\"shortDescription\":\"((?:[^\"\\\\]|\\\\.)*)\"/);\n    if (desc?.[1]) {\n      try { description = JSON.parse(`\"${desc[1]}\"`).slice(0, 4000); } catch (_) {}\n    }\n\n    const captionMatch = html.match(/\"captionTracks\":(\\[.*?\\])/);\n    if (captionMatch?.[1]) {\n      const tracks = JSON.parse(captionMatch[1]);\n      const chosen =\n        tracks.find(t => t.languageCode === 'en' && !t.kind) ||\n        tracks.find(t => t.languageCode === 'en') ||\n        tracks[0];\n      if (chosen?.baseUrl) {\n        const xml = await this.helpers.httpRequest({ method: 'GET', url: chosen.baseUrl, timeout: 10000 });\n        if (typeof xml === 'string' && xml.includes('<text')) {\n          const joined = [...xml.matchAll(/<text[^>]*>([\\s\\S]*?)<\\/text>/g)]\n            .map(m => decodeEntities(m[1])).filter(Boolean).join(' ');\n          if (joined.length >= 120) {\n            transcript = smartTruncate(joined);\n            contentSource = 'transcript';\n          }\n        }\n      }\n    }\n    if (contentSource !== 'transcript') {\n      transcriptNote = 'Captions unavailable; summarized from video title and description.';\n    }\n  }\n} catch (err) {\n  transcriptNote = `Transcript fetch skipped (${err.message}); summarized from metadata.`;\n}\n\nconst systemPrompt = `You are a senior AI & software engineering editor writing for busy developers.\nReturn ONLY a valid JSON object (no markdown fences) with this exact schema:\n{\n  \"tldr\": \"One crisp sentence (max 180 chars) stating what the video is about and why a developer should care.\",\n  \"key_points\": [\"3 to 5 concise, concrete technical takeaways\"],\n  \"tools_mentioned\": [\"Exact names of AI models, tools, libraries, frameworks, MCP servers, or products explicitly mentioned in the source text\"],\n  \"topic_tag\": \"Exactly one of: AI models | AI coding tools | MCP | frameworks | dev tooling | other\"\n}\nStrict rules:\n- NEVER hallucinate or guess tool, model, or library names not explicitly present in the provided text.\n- If no specific tools/models are named, return [].`;\n\nconst userPrompt = contentSource === 'transcript'\n  ? `TITLE: ${title}\\nCHANNEL: ${channelName}\\nDESCRIPTION: ${description.slice(0, 1200)}\\n\\nTRANSCRIPT:\\n${transcript}`\n  : `TITLE: ${title}\\nCHANNEL: ${channelName}\\nNOTE: No captions available. Summarize strictly from title and description.\\n\\nDESCRIPTION:\\n${description || '(No description provided)'}`;\n\nreturn [{\n  json: {\n    ...v,\n    title,\n    channel_name: channelName,\n    channel_id: channelId,\n    published_at: publishedAt,\n    description,\n    content_source: contentSource,\n    transcript_note: transcriptNote,\n    system_prompt: systemPrompt,\n    user_prompt: userPrompt\n  }\n}];"
+      },
+      "id": "fetch-metadata-transcript",
+      "name": "Fetch Metadata & Transcript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-420, 240]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "HTTP-Referer", "value": "https://github.com/wisnufdewantara/youtube-tech-digest" },
+            { "name": "X-Title", "value": "YouTube Tech Digest" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'nvidia/nemotron-3.5-super-vl:free', temperature: 0.2, max_tokens: 900, reasoning: { enabled: false }, messages: [ { role: 'system', content: $json.system_prompt }, { role: 'user', content: $json.user_prompt } ] }) }}",
+        "options": { "timeout": 45000 }
+      },
+      "id": "llm-on-demand-primary",
+      "name": "OpenRouter Primary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-160, 160],
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_OPENROUTER_CREDENTIAL_ID",
+          "name": "OpenRouter API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "HTTP-Referer", "value": "https://github.com/wisnufdewantara/youtube-tech-digest" },
+            { "name": "X-Title", "value": "YouTube Tech Digest" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'openrouter/free', temperature: 0.2, max_tokens: 900, reasoning: { enabled: false }, messages: [ { role: 'system', content: $('Fetch Metadata & Transcript').item.json.system_prompt }, { role: 'user', content: $('Fetch Metadata & Transcript').item.json.user_prompt } ] }) }}",
+        "options": { "timeout": 45000 }
+      },
+      "id": "llm-on-demand-fallback",
+      "name": "OpenRouter Fallback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [80, 320],
+      "continueOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_OPENROUTER_CREDENTIAL_ID",
+          "name": "OpenRouter API"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "merge-on-demand",
+      "name": "Merge LLM Response",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [320, 220]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ALLOWED_TAGS = ['AI models', 'AI coding tools', 'MCP', 'frameworks', 'dev tooling', 'other'];\nconst src = $('Fetch Metadata & Transcript').first().json;\nconst llm = $input.first().json;\n\nif (src.error) {\n  return [{ json: { ok: false, error: src.error } }];\n}\n\ntry {\n  if (llm.error) throw new Error(llm.error.message || JSON.stringify(llm.error));\n  const raw = llm.choices?.[0]?.message?.content || '';\n  const cleaned = raw.replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/i, '').trim();\n  const parsed = JSON.parse(cleaned.slice(cleaned.indexOf('{'), cleaned.lastIndexOf('}') + 1));\n  const tag = ALLOWED_TAGS.find(t => t.toLowerCase() === String(parsed.topic_tag || '').trim().toLowerCase()) || 'other';\n\n  return [{\n    json: {\n      ok: true,\n      video: {\n        video_id: src.video_id,\n        channel_id: src.channel_id,\n        channel_name: src.channel_name,\n        title: src.title,\n        url: src.url,\n        thumbnail_url: src.thumbnail_url,\n        published_at: src.published_at,\n        description: src.description,\n        tldr: String(parsed.tldr || src.title).trim(),\n        key_points: Array.isArray(parsed.key_points) ? parsed.key_points.map(String).slice(0, 5) : [],\n        tools_mentioned: Array.isArray(parsed.tools_mentioned) ? [...new Set(parsed.tools_mentioned.map(String))].slice(0, 12) : [],\n        topic_tag: tag,\n        content_source: src.content_source,\n        status: src.content_source === 'transcript' ? 'summarized' : 'fallback_summarized',\n        model_used: llm.model || 'openrouter/free',\n        error_message: src.transcript_note || null,\n        is_on_demand: true\n      }\n    }\n  }];\n} catch (err) {\n  return [{ json: { ok: false, error: `LLM summarization failed: ${err.message}` } }];\n}"
+      },
+      "id": "format-on-demand",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [560, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "respond-webhook",
+      "name": "Respond to Next.js",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [800, 220]
+    }
+  ],
+  "connections": {
+    "Webhook: Summarize URL": {
+      "main": [[{ "node": "Parse YouTube URL", "type": "main", "index": 0 }]]
+    },
+    "Parse YouTube URL": {
+      "main": [[{ "node": "Fetch Metadata & Transcript", "type": "main", "index": 0 }]]
+    },
+    "Fetch Metadata & Transcript": {
+      "main": [[{ "node": "OpenRouter Primary", "type": "main", "index": 0 }]]
+    },
+    "OpenRouter Primary": {
+      "main": [
+        [{ "node": "Merge LLM Response", "type": "main", "index": 0 }],
+        [{ "node": "OpenRouter Fallback", "type": "main", "index": 0 }]
+      ]
+    },
+    "OpenRouter Fallback": {
+      "main": [[{ "node": "Merge LLM Response", "type": "main", "index": 1 }]]
+    },
+    "Merge LLM Response": {
+      "main": [[{ "node": "Format Response", "type": "main", "index": 0 }]]
+    },
+    "Format Response": {
+      "main": [[{ "node": "Respond to Next.js", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

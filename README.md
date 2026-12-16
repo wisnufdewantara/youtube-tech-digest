@@ -59,8 +59,11 @@ flowchart LR
 ### Module Structure
 
 ```text
+├── n8n/
+│   ├── 01-auto-fetch-digest.json           # Scheduled 2-hour fetch & summarize workflow (sanitized)
+│   └── 02-on-demand-summarize-webhook.json # On-demand URL summarizer webhook workflow (sanitized)
 ├── supabase/
-│   └── schema.sql                         # Tables, indexes, RLS policies, role GRANTs & 6 seed channels
+│   └── schema.sql                          # Tables, indexes, RLS policies, role GRANTs & 6 seed channels
 └── src/
     ├── lib/
     │   ├── types.ts                       # Shared domain types (VideoDigest, Channel, FetchRun, DailyDigest)
@@ -93,7 +96,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | **Frontend & API** | **Next.js (App Router, TypeScript, Tailwind CSS)** | Single cohesive codebase, fast SSR/dynamic reads from Supabase, clean API route handlers, and zero-config deployment on Vercel's free tier. |
 | **Database** | **Supabase PostgreSQL (Free Tier)** | Persistent storage with `UNIQUE (video_id)` deduplication, GIN index on `tools_mentioned`, Row Level Security (public read-only, server/n8n writes via secret key), and clean SQL schema. |
-| **Orchestration & Scheduling** | **n8n Cloud (14-day free trial)** | Visual, resilient workflow automation that runs every 2 hours (far more frequent than Vercel Hobby's 1x/day cron limit), keeps live credentials & orchestration isolated from the public frontend repo, and natively supports error-branching for LLM fallbacks. |
+| **Orchestration & Scheduling** | **n8n Cloud (14-day free trial)** | Visual, resilient workflow automation that runs every 2 hours (far more frequent than Vercel Hobby's 1x/day cron limit), keeps live credentials & execution history isolated from the frontend repo, and natively supports error-branching for LLM fallbacks. Exported sanitized workflow JSONs live in `n8n/`. |
 | **YouTube Ingestion** | **YouTube Channel RSS Feeds + oEmbed + Watch-page Captions** | 100% free with **zero YouTube Data API quota consumption**. RSS returns the 15 most recent videos per channel with title, `videoId`, publish timestamp, and description. |
 | **LLM** | **OpenRouter Free Tier** (`nvidia/nemotron-3.5-super-vl:free` → `nvidia/nemotron-3.5-lightning:free` → `openrouter/free`) | Free-tier access with 1M context window and automatic routing across healthy free providers via `openrouter/free`. A strict `isFreeModel()` guard in code guarantees paid models can never be invoked. |
 | **Hosting** | **Vercel (Hobby Free Tier)** | Fast global edge hosting for the Next.js app, automatic deploys from GitHub `main`, and secure environment variable management. |
@@ -196,9 +199,10 @@ Every real-world failure mode encountered during build and live testing is handl
    ```
    Open http://localhost:3000.
 
-5. **Configure automated scheduled fetching (optional for local dev):**
-   - For production, a private n8n Cloud workflow runs every 2 hours to read active `channels` from Supabase, fetch YouTube RSS + captions/description, call OpenRouter `:free` models, and upsert `videos` + `fetch_runs`.
-   - Locally, the **Paste a URL** modal, **Manage Channels** modal, and **Daily Digest** work out of the box using `src/lib/youtube.ts` and `src/lib/openrouter.ts`.
+5. **Import automated workflows into n8n (optional for local, used in production):**
+   - Import `n8n/01-auto-fetch-digest.json` and `n8n/02-on-demand-summarize-webhook.json` into your n8n workspace (all credential IDs are sanitized placeholders).
+   - Attach your private `Supabase API`, `OpenRouter API` (`Authorization: Bearer <key>`), and `Digest Webhook Secret` (`X-Webhook-Secret`) credentials inside n8n, then **Publish** to activate the 2-hour schedule.
+   - Locally, the **Paste a URL** tile, **AI Channel Discovery / Manage Channels** modal, and **Daily Digest** also work out of the box via `src/lib/youtube.ts` and `src/lib/openrouter.ts`.
 
 ---
 
