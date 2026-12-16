@@ -37,20 +37,21 @@ export function DailyDigestCard({
   if (!dailyDigest && !hasVideos) return null;
 
   return (
-    <section className="rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.07] via-zinc-900/70 to-zinc-900/50 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
-            <Sparkles className="h-4 w-4" />
+    <section className="border-2 border-[#133863] bg-white">
+      {/* Solid Metro Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#133863] px-5 py-3.5 text-white">
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 items-center justify-center bg-[#F28E1E] text-white">
+            <Sparkles className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="text-sm font-semibold text-zinc-100">
-              What Happened Today
+            <h2 className="text-base font-bold uppercase tracking-wide">
+              What Happened Today — Daily Briefing
             </h2>
-            <p className="font-mono text-[11px] text-zinc-400">
+            <p className="text-xs text-[#E1EBF5]">
               {dailyDigest
-                ? `${dailyDigest.digest_date} · Synthesized from ${dailyDigest.video_count} videos`
-                : "Generate a 20-second cross-video developer briefing"}
+                ? `${dailyDigest.digest_date} · Combined summary of ${dailyDigest.video_count} recent videos`
+                : "Generate a quick briefing across all recent videos"}
             </p>
           </div>
         </div>
@@ -59,64 +60,66 @@ export function DailyDigestCard({
           type="button"
           onClick={handleRefresh}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-200 transition hover:bg-emerald-500/20 disabled:opacity-50"
+          className="inline-flex items-center gap-2 border-2 border-white bg-[#1A4278] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#F28E1E] hover:border-[#F28E1E] disabled:opacity-60"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           {loading
-            ? "Synthesizing..."
+            ? "Updating..."
             : dailyDigest
               ? "Refresh Brief"
-              : "Generate Daily Brief"}
+              : "Generate Brief"}
         </button>
       </div>
 
-      {error && (
-        <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
-          {error}
-        </p>
-      )}
-
-      {dailyDigest && (
-        <div className="mt-4 space-y-3">
-          <h3 className="text-base font-semibold text-emerald-100">
-            {dailyDigest.headline}
-          </h3>
-          <p className="text-sm leading-relaxed text-zinc-300">
-            {dailyDigest.summary}
+      <div className="p-5 sm:p-6">
+        {error && (
+          <p className="mb-4 border-l-4 border-[#C81E1E] bg-[#FEF2F2] px-4 py-3 text-sm font-medium text-[#991B1B]">
+            {error}
           </p>
+        )}
 
-          {dailyDigest.highlights.length > 0 && (
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {dailyDigest.highlights.map((item, idx) => (
-                <li
-                  key={idx}
-                  className="rounded-lg border border-zinc-800/80 bg-zinc-950/60 px-3 py-2 text-xs leading-relaxed text-zinc-300"
-                >
-                  {item}
-                </li>
-              ))}
-            </ul>
-          )}
+        {dailyDigest && (
+          <div className="space-y-4">
+            <h3 className="text-xl font-bold leading-snug text-[#0C1A2E]">
+              {dailyDigest.headline}
+            </h3>
+            <p className="text-base leading-relaxed text-[#2B4263]">
+              {dailyDigest.summary}
+            </p>
 
-          {dailyDigest.top_tools.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="mr-1 font-mono text-[11px] text-zinc-500">
-                Trending tools:
-              </span>
-              {dailyDigest.top_tools.map((tool) => (
-                <button
-                  key={tool}
-                  type="button"
-                  onClick={() => onSelectTool(tool)}
-                  className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-300 transition hover:bg-emerald-500/20"
-                >
-                  {tool}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+            {dailyDigest.highlights.length > 0 && (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {dailyDigest.highlights.map((item, idx) => (
+                  <li
+                    key={idx}
+                    className="border border-[#CFD9E6] border-l-4 border-l-[#285B94] bg-[#F2F5F9] px-4 py-3 text-sm font-medium leading-relaxed text-[#0C1A2E]"
+                  >
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {dailyDigest.top_tools.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-[#CFD9E6] pt-4">
+                <span className="mr-1 text-sm font-bold text-[#0C1A2E]">
+                  Topics & tools in today&apos;s news:
+                </span>
+                {dailyDigest.top_tools.map((tool) => (
+                  <button
+                    key={tool}
+                    type="button"
+                    onClick={() => onSelectTool(tool)}
+                    className="border border-[#133863] bg-[#F2F5F9] px-3 py-1 font-mono text-xs font-bold text-[#133863] transition hover:bg-[#133863] hover:text-white"
+                  >
+                    {tool}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

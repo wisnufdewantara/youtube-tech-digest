@@ -2,9 +2,12 @@
 
 import { useMemo, useState } from "react";
 import {
+  ArrowRight,
   Link2,
+  Loader2,
   Radio,
   RefreshCw,
+  Sparkles,
   Terminal,
   Tv,
 } from "lucide-react";
@@ -44,6 +47,12 @@ export function DigestClient({ initialData }: DigestClientProps) {
   const [channelsOpen, setChannelsOpen] = useState(false);
   const [summarizeOpen, setSummarizeOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Inline Paste-a-URL state (always visible inside the top Metro Tile)
+  const [inlineUrl, setInlineUrl] = useState("");
+  const [inlineLoading, setInlineLoading] = useState(false);
+  const [inlineError, setInlineError] = useState<string | null>(null);
+  const [inlineNotice, setInlineNotice] = useState<string | null>(null);
 
   const topicCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -135,67 +144,190 @@ export function DigestClient({ initialData }: DigestClientProps) {
     });
   }
 
+  async function handleInlineSummarize(e: React.FormEvent) {
+    e.preventDefault();
+    if (!inlineUrl.trim()) return;
+    setInlineLoading(true);
+    setInlineError(null);
+    setInlineNotice(null);
+
+    try {
+      const res = await fetch("/api/summarize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: inlineUrl }),
+      });
+      const data = (await res.json()) as {
+        video?: VideoDigest;
+        cached?: boolean;
+        error?: string;
+      };
+      if (!res.ok || !data.video) {
+        throw new Error(data.error || "Could not summarize that YouTube video.");
+      }
+      handleVideoSummarized(data.video);
+      setInlineUrl("");
+      setInlineNotice(
+        data.cached
+          ? `Found "${data.video.title}" in cache — shown at top of feed.`
+          : `Summarized "${data.video.title}" and added to the feed below!`
+      );
+    } catch (err) {
+      setInlineError(
+        err instanceof Error ? err.message : "Failed to summarize video."
+      );
+    } finally {
+      setInlineLoading(false);
+    }
+  }
+
   const activeChannelsCount = channels.filter((c) => c.is_active).length;
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
-              <Terminal className="h-5 w-5" />
+    <div className="min-h-screen bg-[#F2F5F9] text-[#0C1A2E]">
+      {/* Authentic Flat Metro Top Bar (Deep Navy #0C1A2E) */}
+      <header className="border-b-4 border-[#F28E1E] bg-[#0C1A2E] text-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 items-center justify-center bg-[#F28E1E] text-white">
+              <Terminal className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-base font-bold tracking-tight text-zinc-100 sm:text-lg">
+              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
                 YouTube Tech Digest
               </h1>
-              <p className="text-[11px] text-zinc-400">
-                AI models, coding tools, MCP & dev tooling — scannable in seconds
+              <p className="text-xs font-medium text-[#E1EBF5] sm:text-sm">
+                Clear, easy-to-read AI summaries of the latest developer &amp; AI videos
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={refreshFromServer}
-              disabled={refreshing}
-              title="Reload latest summaries from Supabase"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-zinc-100 disabled:opacity-50"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
-              />
-              <span className="hidden sm:inline">Refresh</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setChannelsOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800"
-            >
-              <Radio className="h-3.5 w-3.5 text-emerald-400" />
-              Channels
-              <span className="rounded-md bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
-                {activeChannelsCount}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSummarizeOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400"
-            >
-              <Link2 className="h-3.5 w-3.5" />
-              Paste a URL
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={refreshFromServer}
+            disabled={refreshing}
+            className="inline-flex items-center gap-2 border-2 border-white/70 bg-[#133863] px-4 py-2 text-sm font-bold text-white transition hover:border-[#F28E1E] hover:bg-[#F28E1E] disabled:opacity-60"
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+            />
+            {refreshing ? "Refreshing..." : "Refresh Feed"}
+          </button>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+        {/* BIG, UNMISTAKABLE METRO ACTION TILES (Senior-Friendly: Paste URL + Manage Channels right up front!) */}
+        <section
+          aria-label="Quick Actions"
+          className="grid grid-cols-1 gap-4 lg:grid-cols-12"
+        >
+          {/* Tile 1: Inline Paste a YouTube URL (Wide Deep Navy Metro Tile) */}
+          <div className="flex flex-col justify-between border-t-4 border-[#F28E1E] bg-[#133863] p-5 text-white sm:p-6 lg:col-span-7">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center bg-[#F28E1E] text-white">
+                  <Link2 className="h-5 w-5" />
+                </span>
+                <h2 className="text-lg font-bold sm:text-xl">
+                  Summarize Any YouTube Video
+                </h2>
+              </div>
+              <p className="text-sm text-[#E1EBF5]">
+                Have a YouTube link you want summarized? Paste it below and click{" "}
+                <strong>Summarize Now</strong>.
+              </p>
+            </div>
+
+            <form
+              onSubmit={handleInlineSummarize}
+              className="mt-4 flex flex-col gap-2.5 sm:flex-row"
+            >
+              <input
+                type="text"
+                value={inlineUrl}
+                onChange={(e) => setInlineUrl(e.target.value)}
+                placeholder="Paste YouTube link here (e.g. https://youtube.com/watch?v=...)"
+                aria-label="YouTube video URL"
+                className="flex-1 border-2 border-white bg-white px-4 py-3 text-base text-[#0C1A2E] placeholder:text-[#5B7290] focus:border-[#F28E1E] focus:outline-none"
+                required
+              />
+              <button
+                type="submit"
+                disabled={inlineLoading}
+                className="inline-flex items-center justify-center gap-2 bg-[#F28E1E] px-5 py-3 text-base font-bold text-white transition hover:bg-[#E57E10] disabled:opacity-60"
+              >
+                {inlineLoading ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Working...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-5 w-5" />
+                    Summarize Now
+                  </>
+                )}
+              </button>
+            </form>
+
+            {inlineError && (
+              <p className="mt-3 border-l-4 border-[#FCA5A5] bg-[#7F1D1D] px-3.5 py-2 text-sm font-medium text-white">
+                {inlineError}
+              </p>
+            )}
+            {inlineNotice && (
+              <p className="mt-3 border-l-4 border-[#86EFAC] bg-[#14532D] px-3.5 py-2 text-sm font-medium text-white">
+                {inlineNotice}
+              </p>
+            )}
+          </div>
+
+          {/* Tile 2: Manage Tracked Channels (Mid Navy Metro Live Tile) */}
+          <div className="flex flex-col justify-between border-t-4 border-[#3B74B5] bg-[#1A4278] p-5 text-white sm:p-6 lg:col-span-5">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-9 w-9 items-center justify-center bg-[#285B94] text-white">
+                    <Radio className="h-5 w-5" />
+                  </span>
+                  <h2 className="text-lg font-bold sm:text-xl">
+                    Tracked Channels
+                  </h2>
+                </div>
+                <p className="text-sm text-[#E1EBF5]">
+                  Automatically checks these channels every 2 hours. Add or remove
+                  channels anytime — no coding needed.
+                </p>
+              </div>
+              <div className="shrink-0 bg-[#133863] px-4 py-2 text-center">
+                <div className="text-3xl font-bold leading-none text-[#F28E1E]">
+                  {activeChannelsCount}
+                </div>
+                <div className="mt-1 text-[11px] font-bold uppercase tracking-wider text-[#E1EBF5]">
+                  Active
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs font-semibold text-[#E1EBF5]">
+                {videos.length} total summaries saved
+              </span>
+              <button
+                type="button"
+                onClick={() => setChannelsOpen(true)}
+                className="inline-flex items-center gap-2 bg-white px-5 py-3 text-base font-bold text-[#133863] transition hover:bg-[#F28E1E] hover:text-white"
+              >
+                Manage Channel List
+                <ArrowRight className="h-5 w-5" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Pipeline Health & Graceful Failure Status */}
         <StatusBanner
           latestRun={latestRun}
           dbConfigured={initialData.dbConfigured}
@@ -204,6 +336,7 @@ export function DigestClient({ initialData }: DigestClientProps) {
           totalVideosCount={videos.length}
         />
 
+        {/* Daily Digest ("What Happened Today") */}
         <DailyDigestCard
           dailyDigest={dailyDigest}
           hasVideos={videos.length > 0}
@@ -211,6 +344,7 @@ export function DigestClient({ initialData }: DigestClientProps) {
           onSelectTool={(tool) => setSearch(tool)}
         />
 
+        {/* Search, Topic Filter, Channel Filter & Collective Top Tools */}
         <FilterBar
           search={search}
           onSearchChange={setSearch}
@@ -227,30 +361,21 @@ export function DigestClient({ initialData }: DigestClientProps) {
 
         {/* Video Digest Feed */}
         {filteredVideos.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 px-6 py-16 text-center">
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900 text-zinc-500">
-              <Tv className="h-6 w-6" />
+          <div className="flex flex-col items-center justify-center border-2 border-dashed border-[#9FB3CC] bg-white px-6 py-16 text-center">
+            <div className="mb-3 flex h-14 w-14 items-center justify-center bg-[#133863] text-white">
+              <Tv className="h-7 w-7" />
             </div>
-            <h3 className="text-base font-semibold text-zinc-200">
+            <h3 className="text-xl font-bold text-[#0C1A2E]">
               {videos.length === 0
                 ? "No summaries yet"
                 : "No videos match your current filters"}
             </h3>
-            <p className="mt-1 max-w-md text-sm text-zinc-400">
+            <p className="mt-2 max-w-md text-base text-[#2B4263]">
               {videos.length === 0
-                ? "Once the automated n8n workflow runs (every 2 hours) or you paste a YouTube URL above, summaries will appear here newest first."
-                : "Try clearing your search keyword or switching to another topic tag or channel."}
+                ? "Paste a YouTube link in the box above, or wait for the automatic 2-hour fetch to collect new videos."
+                : "Try clearing your search keyword or switching to another topic or channel."}
             </p>
-            {videos.length === 0 ? (
-              <button
-                type="button"
-                onClick={() => setSummarizeOpen(true)}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
-              >
-                <Link2 className="h-3.5 w-3.5" />
-                Summarize Your First Video
-              </button>
-            ) : (
+            {videos.length > 0 && (
               <button
                 type="button"
                 onClick={() => {
@@ -258,9 +383,9 @@ export function DigestClient({ initialData }: DigestClientProps) {
                   setSelectedTopic("all");
                   setSelectedChannel("all");
                 }}
-                className="mt-4 rounded-xl border border-zinc-700 px-4 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-900"
+                className="mt-5 bg-[#133863] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#F28E1E]"
               >
-                Clear All Filters
+                Show All Videos
               </button>
             )}
           </div>
@@ -279,7 +404,7 @@ export function DigestClient({ initialData }: DigestClientProps) {
         )}
       </main>
 
-      <footer className="mt-12 border-t border-zinc-900 py-6 text-center text-xs text-zinc-500">
+      <footer className="mt-12 border-t-4 border-[#133863] bg-[#0C1A2E] py-6 text-center text-sm font-medium text-[#E1EBF5]">
         <div className="mx-auto max-w-6xl px-4">
           YouTube Tech Digest · Automated via n8n + YouTube RSS + OpenRouter Free Tier + Supabase + Next.js
         </div>

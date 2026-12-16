@@ -51,7 +51,7 @@ export function ChannelManagerModal({
       onChannelsChange(updated);
       setInput("");
       setSuccess(
-        `Added "${data.channel.name}" — n8n will automatically fetch its videos on the next scheduled run.`
+        `Added "${data.channel.name}" — new videos will be fetched automatically on the next scheduled run.`
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to add channel.");
@@ -102,111 +102,124 @@ export function ChannelManagerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1A2E]/75 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Manage YouTube channels"
     >
-      <div className="flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <Radio className="h-4 w-4 text-emerald-400" />
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden border-2 border-[#133863] bg-white">
+        {/* Solid Metro Modal Header */}
+        <div className="flex items-center justify-between bg-[#133863] px-6 py-4 text-white">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center bg-[#F28E1E] text-white">
+              <Radio className="h-5 w-5" />
+            </span>
             <div>
-              <h2 className="text-sm font-semibold text-zinc-100">
+              <h2 className="text-lg font-bold">
                 Tracked YouTube Channels ({channels.length})
               </h2>
-              <p className="text-xs text-zinc-400">
-                Add or remove channels live — no code changes or redeploys needed.
+              <p className="text-xs text-[#E1EBF5]">
+                Add, pause, or remove channels anytime — no code changes required.
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+            aria-label="Close channel manager"
+            className="border border-white/40 bg-[#1A4278] p-2 text-white hover:bg-[#F28E1E] hover:border-[#F28E1E]"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
+        {/* Add Channel Form */}
         <form
           onSubmit={handleAdd}
-          className="space-y-3 border-b border-zinc-800 bg-zinc-900/40 p-5"
+          className="space-y-3 border-b-2 border-[#CFD9E6] bg-[#F2F5F9] p-5"
         >
+          <label
+            htmlFor="add-channel-input"
+            className="block text-sm font-bold text-[#0C1A2E]"
+          >
+            Add a New YouTube Channel
+          </label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
+              id="add-channel-input"
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Paste @handle, channel URL, or UC... ID"
-              className="flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-500/50 focus:outline-none"
+              className="flex-1 border-2 border-[#9FB3CC] bg-white px-4 py-2.5 text-base text-[#0C1A2E] placeholder:text-[#5B7290] focus:border-[#133863] focus:outline-none"
               required
             />
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 bg-[#F28E1E] px-5 py-2.5 text-base font-bold text-white transition hover:bg-[#D97706] disabled:opacity-50"
             >
               {submitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-5 w-5 animate-spin" />
               ) : (
-                <Plus className="h-4 w-4" />
+                <Plus className="h-5 w-5" />
               )}
               Add Channel
             </button>
           </div>
-          <div className="flex items-center justify-between gap-2 text-xs text-zinc-500">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#2B4263]">
             <span>Example: @Fireship, https://youtube.com/@t3dotgg, or UC...</span>
             <input
               type="text"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               placeholder="Category"
-              className="w-40 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-xs text-zinc-300 focus:border-emerald-500/50 focus:outline-none"
+              className="w-44 border border-[#9FB3CC] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0C1A2E] focus:border-[#133863] focus:outline-none"
             />
           </div>
 
           {error && (
-            <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+            <p className="border-l-4 border-[#C81E1E] bg-[#FEF2F2] px-3.5 py-2.5 text-sm font-semibold text-[#991B1B]">
               {error}
             </p>
           )}
           {success && (
-            <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+            <p className="border-l-4 border-[#15803D] bg-[#F0FDF4] px-3.5 py-2.5 text-sm font-semibold text-[#166534]">
               {success}
             </p>
           )}
         </form>
 
+        {/* Channel List */}
         <div className="flex-1 overflow-y-auto p-5">
           {channels.length === 0 ? (
-            <p className="py-8 text-center text-sm text-zinc-500">
-              No channels tracked yet. Add at least 5 AI or developer channels above.
+            <p className="py-8 text-center text-base text-[#2B4263]">
+              No channels tracked yet. Add at least 5 AI or tech channels above.
             </p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="space-y-2.5">
               {channels.map((ch) => (
                 <li
                   key={ch.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800/80 bg-zinc-900/50 px-3.5 py-2.5"
+                  className="flex flex-wrap items-center justify-between gap-3 border border-[#CFD9E6] border-l-4 border-l-[#133863] bg-[#F2F5F9] px-4 py-3"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span
-                        className={`h-2 w-2 rounded-full ${
-                          ch.is_active ? "bg-emerald-400" : "bg-zinc-600"
+                        className={`h-2.5 w-2.5 shrink-0 ${
+                          ch.is_active ? "bg-[#15803D]" : "bg-[#94A3B8]"
                         }`}
                       />
-                      <span className="truncate text-sm font-medium text-zinc-100">
+                      <span className="truncate text-base font-bold text-[#0C1A2E]">
                         {ch.name}
                       </span>
                       {ch.handle && (
-                        <span className="font-mono text-xs text-zinc-500">
+                        <span className="font-mono text-xs font-semibold text-[#285B94]">
                           {ch.handle}
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 truncate font-mono text-[11px] text-zinc-500">
+                    <p className="mt-0.5 truncate font-mono text-xs text-[#2B4263]">
                       {ch.channel_id} · {ch.category}
                     </p>
                   </div>
@@ -216,10 +229,10 @@ export function ChannelManagerModal({
                       type="button"
                       disabled={busyId === ch.id}
                       onClick={() => handleToggle(ch)}
-                      className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                      className={`border-2 px-3 py-1.5 text-xs font-bold uppercase tracking-wide transition ${
                         ch.is_active
-                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
-                          : "border-zinc-700 bg-zinc-800 text-zinc-400 hover:text-zinc-200"
+                          ? "border-[#15803D] bg-[#F0FDF4] text-[#166534] hover:bg-[#15803D] hover:text-white"
+                          : "border-[#9FB3CC] bg-white text-[#2B4263] hover:border-[#133863]"
                       }`}
                     >
                       {ch.is_active ? "Active" : "Paused"}
@@ -229,9 +242,10 @@ export function ChannelManagerModal({
                       disabled={busyId === ch.id}
                       onClick={() => handleDelete(ch)}
                       aria-label={`Remove ${ch.name}`}
-                      className="rounded-lg border border-zinc-800 p-1.5 text-zinc-400 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300"
+                      className="inline-flex items-center gap-1 border-2 border-[#C81E1E] bg-white px-2.5 py-1.5 text-xs font-bold text-[#C81E1E] transition hover:bg-[#C81E1E] hover:text-white"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
+                      Remove
                     </button>
                   </div>
                 </li>

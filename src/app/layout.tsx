@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "YouTube Tech Digest — AI & Developer Video Summaries",
   description:
-    "Automated developer digest turning the latest AI models, AI coding tools, MCP servers, and dev tooling YouTube videos into scannable 10-second summaries.",
+    "Automated tech digest turning the latest AI models, AI coding tools, MCP servers, and dev tooling YouTube videos into clear, easy-to-read summaries.",
 };
 
 export default function RootLayout({
@@ -26,9 +26,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-zinc-950 text-zinc-100 selection:bg-emerald-500/30 selection:text-emerald-200">
+      <body className="min-h-full bg-[#F2F5F9] text-[#0C1A2E] selection:bg-[#F28E1E] selection:text-white">
         {children}
       </body>
     </html>
