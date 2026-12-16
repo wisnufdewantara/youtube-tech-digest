@@ -4,6 +4,94 @@ export interface ResolvedChannel {
   handle: string | null;
 }
 
+export interface YouTubeChannelSearchResult {
+  channel_id: string;
+  name: string;
+  handle: string | null;
+  description: string;
+}
+
+/**
+ * Searches YouTube directly for channels matching any name or topic (tech or general).
+ * Uses YouTube's public channel-only filter (sp=EgIQAg==) — zero API quota, zero hallucination.
+ */
+export async function searchYouTubeChannels(
+  query: string,
+  limit = 5
+): Promise<YouTubeChannelSearchResult[]> {
+  const q = query.trim();
+  if (!q) return [];
+
+  try {
+    const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}&sp=EgIQAg%3D%3D`;
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": BROWSER_UA,
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) return [];
+    const html = await res.text();
+
+    const results: YouTubeChannelSearchResult[] = [];
+    const seen = new Set<string>();
+
+    // Match each channelRenderer header in ytInitialData, then slice its local JSON window
+    const headerRegex =
+      /"channelRenderer":\{"channelId":"(UC[a-zA-Z0-9_-]{22})","title":\{"simpleText":"((?:[^"\\]|\\.)*)"\}/g;
+
+    for (const m of html.matchAll(headerRegex)) {
+      const channel_id = m[1];
+      if (!channel_id || seen.has(channel_id)) continue;
+      seen.add(channel_id);
+
+      let name = m[2];
+      try {
+        name = JSON.parse(`"${m[2]}"`) as string;
+      } catch {
+        // keep raw
+      }
+
+      const startIdx = m.index ?? 0;
+      const block = html.slice(startIdx, startIdx + 2400);
+      const handleMatch = block.match(/"canonicalBaseUrl":"\/(@[^"]+)"/);
+      const handle = handleMatch?.[1] || null;
+
+      const descMatch = block.match(
+        /"descriptionSnippet":\{"runs":\[(.*?)\]\}/
+      );
+      let description = "";
+      if (descMatch?.[1]) {
+        const texts = [...descMatch[1].matchAll(/"text":"((?:[^"\\]|\\.)*)"/g)]
+          .map((t) => {
+            try {
+              return JSON.parse(`"${t[1]}"`) as string;
+            } catch {
+              return t[1];
+            }
+          })
+          .join("");
+        description = texts.trim();
+      }
+
+      results.push({
+        channel_id,
+        name: decodeHtmlEntities(name),
+        handle,
+        description:
+          description || `YouTube channel matching "${q}".`,
+      });
+
+      if (results.length >= limit) break;
+    }
+
+    return results;
+  } catch {
+    return [];
+  }
+}
+
 export interface VideoContentPayload {
   video_id: string;
   channel_id: string;

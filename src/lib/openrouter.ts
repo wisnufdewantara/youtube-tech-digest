@@ -205,23 +205,23 @@ export async function recommendChannelsByKeyword(
   keyword: string,
   existingNames: string[]
 ): Promise<{ candidates: RecommendedChannelCandidate[]; modelUsed: string }> {
-  const systemPrompt = `You are a YouTube tech & developer channel curator.
-Given a topic or keyword, recommend 6 real, well-known, active YouTube channels that publish high-quality videos on that topic.
+  const systemPrompt = `You are a helpful YouTube channel curator.
+Given ANY topic, interest, or creator name (tech, AI, automotive, finance, cooking, tutorials, etc.), recommend 6 real, well-known, active YouTube channels that match the user's exact query.
 Return ONLY a valid JSON object (no markdown fences) with this exact schema:
 {
   "channels": [
     {
       "name": "Official channel name",
       "handle": "@exactyoutubehandle",
-      "category": "Short 2-4 word topic category",
-      "reason": "One short sentence (max 110 chars) explaining why this channel is great for this topic."
+      "category": "Short 2-4 word topic category matching the query",
+      "reason": "One short sentence (max 110 chars) explaining what this channel covers."
     }
   ]
 }
 Strict rules:
+- Match the user's actual topic or creator name faithfully (do NOT force non-tech queries into programming).
 - Only suggest real, established YouTube channels with accurate @handles.
-- Do NOT suggest channels already in the user's tracked list.
-- Keep reasons clear and jargon-free so anyone can understand.`;
+- Do NOT suggest channels already in the user's tracked list.`;
 
   const userPrompt = `Topic / keyword: "${keyword}"
 Already tracked channels (skip these): ${existingNames.length > 0 ? existingNames.join(", ") : "none"}`;
