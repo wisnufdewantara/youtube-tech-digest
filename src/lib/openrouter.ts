@@ -17,10 +17,10 @@ export interface GeneratedDailyDigest {
   model_used: string;
 }
 
-const DEFAULT_PRIMARY_MODEL = "openrouter/free";
+const DEFAULT_PRIMARY_MODEL = "nvidia/nemotron-3.5-super-vl:free";
 const DEFAULT_FALLBACK_MODELS = [
-  "recursive/flint-v1.1:free",
-  "google/gemma-4-31b-it:free",
+  "nvidia/nemotron-3.5-lightning:free",
+  "openrouter/free",
 ];
 
 function isFreeModel(modelId: string): boolean {
@@ -95,12 +95,13 @@ async function callOpenRouterWithFallback(
           model,
           temperature: 0.2,
           max_tokens: maxTokens,
+          reasoning: { enabled: false },
           messages: [
             { role: "system", content: systemPrompt },
             { role: "user", content: userPrompt },
           ],
         }),
-        signal: AbortSignal.timeout(40000),
+        signal: AbortSignal.timeout(25000),
       });
 
       if (!res.ok) {
