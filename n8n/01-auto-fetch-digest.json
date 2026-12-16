@@ -369,7 +369,7 @@
             { "fieldId": "published_at", "fieldValue": "={{ $json.published_at }}" },
             { "fieldId": "description", "fieldValue": "={{ $json.description }}" },
             { "fieldId": "tldr", "fieldValue": "={{ $json.tldr }}" },
-            { "fieldId": "key_points", "fieldValue": "={{ JSON.stringify($json.key_points) }}" },
+            { "fieldId": "key_points", "fieldValue": "={{ $json.key_points }}" },
             { "fieldId": "tools_mentioned", "fieldValue": "={{ $json.tools_mentioned }}" },
             { "fieldId": "topic_tag", "fieldValue": "={{ $json.topic_tag }}" },
             { "fieldId": "content_source", "fieldValue": "={{ $json.content_source }}" },

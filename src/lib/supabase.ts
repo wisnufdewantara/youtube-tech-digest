@@ -29,6 +29,19 @@ export function getAdminSupabase(): SupabaseClient | null {
   });
 }
 
+function parseJsonArray<T>(value: unknown): T[] {
+  if (Array.isArray(value)) return value as T[];
+  if (typeof value === "string" && value.trim().startsWith("[")) {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) return parsed as T[];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 export async function loadDigestData(): Promise<DigestPayload> {
   const client = getPublicSupabase();
   if (!client) {
@@ -85,29 +98,21 @@ export async function loadDigestData(): Promise<DigestPayload> {
     return {
       videos: ((videosRes.data as VideoDigest[]) ?? []).map((v) => ({
         ...v,
-        key_points: Array.isArray(v.key_points) ? v.key_points : [],
-        tools_mentioned: Array.isArray(v.tools_mentioned)
-          ? v.tools_mentioned
-          : [],
+        key_points: parseJsonArray<string>(v.key_points),
+        tools_mentioned: parseJsonArray<string>(v.tools_mentioned),
       })),
       channels: (channelsRes.data as Channel[]) ?? [],
       latestRun: runRes.data
         ? {
             ...(runRes.data as FetchRun),
-            error_details: Array.isArray(runRes.data.error_details)
-              ? runRes.data.error_details
-              : [],
+            error_details: parseJsonArray(runRes.data.error_details),
           }
         : null,
       dailyDigest: dailyRes.data
         ? {
             ...(dailyRes.data as DailyDigest),
-            highlights: Array.isArray(dailyRes.data.highlights)
-              ? dailyRes.data.highlights
-              : [],
-            top_tools: Array.isArray(dailyRes.data.top_tools)
-              ? dailyRes.data.top_tools
-              : [],
+            highlights: parseJsonArray<string>(dailyRes.data.highlights),
+            top_tools: parseJsonArray<string>(dailyRes.data.top_tools),
           }
         : null,
       dbConfigured: true,
