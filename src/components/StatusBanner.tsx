@@ -32,6 +32,17 @@ function formatRelativeTime(iso: string | null): string {
   return `${days}d ago`;
 }
 
+function cleanErrorMessage(raw: string): string {
+  if (!raw) return "Unknown error";
+  if (raw.includes("<!DOCTYPE html") || raw.includes("<html")) {
+    const codeMatch = raw.match(/\b(429|500|502|503|504)\b/);
+    return codeMatch
+      ? `Upstream service temporarily returned HTTP ${codeMatch[1]} (will retry automatically on next run).`
+      : "Upstream service temporarily unavailable (will retry automatically on next run).";
+  }
+  return raw.length > 180 ? `${raw.slice(0, 180)}...` : raw;
+}
+
 export function StatusBanner({
   latestRun,
   dbConfigured,
@@ -158,7 +169,9 @@ export function StatusBanner({
                   {err.channel || err.title || err.video_id}:{" "}
                 </span>
               ) : null}
-              <span className="text-[#4A4A4A]">{err.message}</span>
+              <span className="text-[#4A4A4A]">
+                {cleanErrorMessage(err.message)}
+              </span>
             </div>
           ))}
         </div>
